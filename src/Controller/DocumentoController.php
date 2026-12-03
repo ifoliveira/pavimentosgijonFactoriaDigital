@@ -488,7 +488,11 @@ class DocumentoController extends AbstractController
             $tpl = 'clasico';
         }
 
-        $template = sprintf('documento/pdf-%s.html.twig', $tpl);
+        $esTicketConCliente = in_array($documento->getTipoDocumento(), ['ticket', 'ticket_rectificativo'], true)
+            && $documento->getCliente() !== null;
+        $template = $esTicketConCliente && $tpl === 'clasico' && !$request->query->getBoolean('ocultar_importes')
+            ? 'admin_pro/factura/pdf.html.twig'
+            : sprintf('documento/pdf-%s.html.twig', $tpl);
 
         $iva = $this->resolverEtiquetaIvaDocumento($documento);
         // El PDF clásico puede compartirse sin el desglose económico de cada partida.
@@ -497,6 +501,7 @@ class DocumentoController extends AbstractController
         
         $html = $this->renderView($template, [
             'documento' => $documento,
+            'ticket' => $documento,
             'iva' => $iva,
             'mostrarImportesLineas' => $mostrarImportesLineas,
             // Keep the template variable, but pass image bytes instead of a file URI.

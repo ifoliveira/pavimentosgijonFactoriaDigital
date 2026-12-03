@@ -35,7 +35,9 @@ final class TicketTpvInmutableListener
             $campos = array_keys($uow->getEntityChangeSet($entity));
             $permitidos = [];
             if ($entity instanceof Documento) {
-                $permitidos = ['actualizadoEn'];
+                // Asociar el destinatario no altera la venta emitida: importes,
+                // líneas, cobros y numeración continúan siendo inmutables.
+                $permitidos = ['actualizadoEn', 'cliente'];
                 if ($this->confirmandoReembolso($entity, $uow)) {
                     $permitidos = array_merge($permitidos, [
                         'estadoCobro', 'totalCobrado', 'tpvReembolsoUuid', 'tpvReembolsoHuella', 'tpvFormaPago',

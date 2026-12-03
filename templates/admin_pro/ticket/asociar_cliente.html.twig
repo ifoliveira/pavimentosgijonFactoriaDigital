@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Asociar cliente al ticket{% endblock %}
+
+{% block body %}
+<div class="container py-4">
+    <div class="card border-0 shadow-sm mx-auto" style="max-width: 760px;">
+        <div class="card-header bg-white">
+            <h1 class="h4 mb-1">Asociar cliente</h1>
+            <div class="text-muted">Ticket {{ ticket.numeroFormateado }}</div>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('asociar-cliente-ticket-' ~ ticket.id) }}">
+
+                <label for="cliente_id" class="form-label">Cliente</label>
+                <select id="cliente_id" name="cliente_id" class="form-select" required autofocus>
+                    <option value="">Selecciona un cliente</option>
+                    {% for cliente in clientes %}
+                        <option value="{{ cliente.id }}" {{ ticket.cliente and ticket.cliente.id == cliente.id ? 'selected' : '' }}>
+                            {{ cliente }}{% if cliente.dni %} · {{ cliente.dni }}{% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{{ path('admin_ticket_index') }}" class="btn btn-outline-secondary">Cancelar</a>
+                    <div class="d-flex gap-2">
+                        {% if ticket.cliente %}
+                            <button type="submit" name="quitar_cliente" value="1" class="btn btn-outline-danger" formnovalidate>
+                                Quitar cliente
+                            </button>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary">Guardar asociación</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

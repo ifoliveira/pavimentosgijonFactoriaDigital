@@ -212,6 +212,7 @@
                     <tr>
                         <th>Número</th>
                         <th>Fecha</th>
+                        <th>Cliente</th>
                         <th>Referencia anterior</th>
                         <th class="text-end">Base</th>
                         <th class="text-end">IVA</th>
@@ -234,6 +235,14 @@
 
                         <td>
                             {{ ticket.fechaEmision|date('d/m/Y') }}
+                        </td>
+
+                        <td>
+                            {% if ticket.cliente %}
+                                {{ ticket.cliente }}
+                            {% else %}
+                                <span class="text-muted">Sin asociar</span>
+                            {% endif %}
                         </td>
 
                         <td>
@@ -300,6 +309,10 @@
                             <a href="{{ path('app_documento_show', {id: ticket.id}) }}"
                                class="btn btn-sm btn-outline-primary">
                                 Ver
+                            </a>
+                            <a href="{{ path('admin_ticket_asociar_cliente', {id: ticket.id}) }}"
+                               class="btn btn-sm btn-outline-secondary">
+                                {{ ticket.cliente ? 'Cambiar cliente' : 'Asociar cliente' }}
                             </a>
                         </td>
                     </tr>
