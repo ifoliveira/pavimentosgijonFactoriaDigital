@@ -3,7 +3,9 @@
 namespace App\Controller;
 
 use App\Repository\DocumentoRepository;
+use App\Repository\ClientesRepository;
 use App\Entity\Documento;
+use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -103,11 +105,10 @@ final class TicketController extends AbstractController
             );
         }*/
 
+        $conCliente = $ticket->getCliente() !== null;
         $html = $this->renderView(
-            'admin_pro/ticket/pdf.html.twig',
-            [
-                'ticket' => $ticket,
-            ]
+            $conCliente ? 'admin_pro/factura/pdf.html.twig' : 'admin_pro/ticket/pdf.html.twig',
+            ['ticket' => $ticket]
         );
 
         $options = new Options();
@@ -121,10 +122,7 @@ final class TicketController extends AbstractController
         * Para un ticket estrecho puedes usar un tamaño personalizado.
         * 80 mm de ancho son aproximadamente 226 puntos.
         */
-        $dompdf->setPaper(
-            [0, 0, 226.77, 600],
-            'portrait'
-        );
+        $dompdf->setPaper($conCliente ? 'A4' : [0, 0, 226.77, 600], 'portrait');
 
         $dompdf->render();
 
@@ -144,7 +142,46 @@ final class TicketController extends AbstractController
                 ),
             ]
         );
-    }    
+    }
+
+    #[Route('/{id}/asociar-cliente', name: 'admin_ticket_asociar_cliente', methods: ['GET', 'POST'])]
+    public function asociarCliente(
+        Documento $ticket,
+        Request $request,
+        ClientesRepository $clientesRepository,
+        EntityManagerInterface $entityManager
+    ): Response {
+        if (!in_array($ticket->getTipoDocumento(), ['ticket', 'ticket_rectificativo'], true)) {
+            throw $this->createNotFoundException('El documento indicado no es un ticket.');
+        }
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('asociar-cliente-ticket-' . $ticket->getId(), (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException('Token CSRF no válido.');
+            }
+
+            $clienteId = $request->request->getBoolean('quitar_cliente')
+                ? 0
+                : $request->request->getInt('cliente_id');
+            $cliente = $clienteId > 0 ? $clientesRepository->find($clienteId) : null;
+            if ($clienteId > 0 && $cliente === null) {
+                $this->addFlash('error', 'El cliente seleccionado no existe.');
+            } else {
+                $ticket->setCliente($cliente);
+                $entityManager->flush();
+                $this->addFlash('success', $cliente
+                    ? 'Cliente asociado al ticket correctamente.'
+                    : 'Cliente desasociado del ticket correctamente.');
+
+                return $this->redirectToRoute('app_documento_show', ['id' => $ticket->getId()]);
+            }
+        }
+
+        return $this->render('admin_pro/ticket/asociar_cliente.html.twig', [
+            'ticket' => $ticket,
+            'clientes' => $clientesRepository->findBy([], ['nombreCl' => 'ASC', 'apellidosCl' => 'ASC']),
+        ]);
+    }
 
     #[Route('/pdf-trimestre/{anio}/{trimestre}',name: 'admin_ticket_pdf_trimestre',methods: ['GET'])]
     public function pdfTrimestre(

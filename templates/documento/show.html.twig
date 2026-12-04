@@ -74,6 +74,15 @@
                             </button>
                         {% endif %}
 
+                        {% if documento.tipoDocumento in ['ticket', 'ticket_rectificativo'] %}
+                            <a
+                                href="{{ path('admin_ticket_asociar_cliente', {id: documento.id}) }}"
+                                class="{{ btnPrimary }}"
+                            >
+                                {{ documento.cliente ? 'Cambiar cliente' : 'Asociar cliente' }}
+                            </a>
+                        {% endif %}
+
                         {% if acciones.puedeEntregar %}
                             <form method="post"
                                 action="{{ path('app_documento_entregar', {id: documento.id}) }}"
