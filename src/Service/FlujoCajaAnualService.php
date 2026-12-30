@@ -3,15 +3,13 @@
 namespace App\Service;
 
 use App\Service\Dashboard\DashboardProyectoService;
-use App\Service\Tesoreria\BolsaGastosService;
 
-/** Vencimientos documentados + reserva global aún no cubierta por facturas. */
+/** Flujo de caja basado en vencimientos registrados y cobros previstos. */
 final class FlujoCajaAnualService
 {
     public function __construct(
         private readonly ForecastService $forecastService,
         private readonly DashboardProyectoService $dashboardProyectoService,
-        private readonly BolsaGastosService $bolsaGastosService,
     ) {
     }
 
@@ -77,54 +75,12 @@ final class FlujoCajaAnualService
             $meses[$mes]['cobrosProyectoEstimados'] += $cobro['importe'];
         }
 
-        $bolsa = $this->bolsaGastosService->getResumen($hoy);
-        $bolsaBase = 0.0;
-        $bolsaIva = 0.0;
-        $bolsaPosteriorAnio = 0.0;
-        $bolsaPendientesAnio = [];
-        foreach ($bolsa['pendientes'] as $pendiente) {
-            $fecha = $pendiente['fechaPrevista'];
-            if ($fecha > $finAnio) {
-                $bolsaPosteriorAnio += $pendiente['totalCentimos'] / 100;
-                continue;
-            }
-            if (!$esAnioDelCorte && $fecha < $inicioAnio) {
-                $saldoInicialAnio -= $pendiente['totalCentimos'] / 100;
-                continue;
-            }
-            $dia = max($fechaCorte, $fecha)->format('Y-m-d');
-            $gastosPorDia[$dia] = ($gastosPorDia[$dia] ?? 0) + $pendiente['totalCentimos'];
-            $bolsaBase += $pendiente['restanteCentimos'] / 100;
-            $bolsaIva += $pendiente['ivaCentimos'] / 100;
-            $bolsaPendientesAnio[] = $pendiente;
-            $mes = max($mesActual, (int) $fecha->format('n'));
-            $meses[$mes]['bolsaGastos'] += $pendiente['totalCentimos'] / 100;
-        }
-
-        $pagosSinVencimiento = 0.0;
-        foreach ($bolsa['facturasSinVencimiento'] as $pendiente) {
-            if ($pendiente['fecha'] > $finAnio) {
-                continue;
-            }
-            if (!$esAnioDelCorte && $pendiente['fecha'] < $inicioAnio) {
-                $saldoInicialAnio -= $pendiente['importe'];
-                continue;
-            }
-            $mes = max($mesActual, (int) $pendiente['fecha']->format('n'));
-            $dia = max($fechaCorte, $pendiente['fecha'])->format('Y-m-d');
-            $gastosPorDia[$dia] = ($gastosPorDia[$dia] ?? 0) + (int) round($pendiente['importe'] * 100);
-            $pagosSinVencimiento += $pendiente['importe'];
-            $meses[$mes]['pagosSinVencimiento'] += $pendiente['importe'];
-        }
-
         $saldo = $saldoInicialAnio;
         foreach ($meses as &$mes) {
-            $saldo += $mes['cobrosForecast'] + $mes['cobrosProyectoEstimados'] - $mes['pagosForecast'] - $mes['pagosSinVencimiento'] - $mes['bolsaGastos'];
+            $saldo += $mes['cobrosForecast'] + $mes['cobrosProyectoEstimados'] - $mes['pagosForecast'];
             $mes['saldoProyectado'] = round($saldo, 2);
         }
         unset($mes);
-
-        $bolsaConIva = round($bolsaBase + $bolsaIva, 2);
 
         $gastosAcumulados = [];
         $acumuladoCentimos = 0;
@@ -145,14 +101,7 @@ final class FlujoCajaAnualService
             'cobrosForecast' => round($cobros, 2),
             'cobrosProyectoEstimados' => round($cobrosProyectoEstimados, 2),
             'pagosForecast' => round($pagos, 2),
-            'pagosSinVencimiento' => round($pagosSinVencimiento, 2),
-            'bolsa' => $bolsa,
-            'bolsaBase' => round($bolsaBase, 2),
-            'bolsaIva' => round($bolsaIva, 2),
-            'bolsaConIva' => $bolsaConIva,
-            'bolsaPendientesAnio' => $bolsaPendientesAnio,
-            'bolsaPosteriorAnio' => round($bolsaPosteriorAnio, 2),
-            'salidasPendientesEstimadas' => round($pagos + $pagosSinVencimiento + $bolsaConIva, 2),
+            'salidasPendientesEstimadas' => round($pagos, 2),
             'saldoForecastReal' => round($saldoInicialAnio + $cobros - $pagos, 2),
             'saldoProyectadoFinAnio' => round($saldo, 2),
             'meses' => $meses,
@@ -170,8 +119,6 @@ final class FlujoCajaAnualService
                 'cobrosForecast' => 0.0,
                 'cobrosProyectoEstimados' => 0.0,
                 'pagosForecast' => 0.0,
-                'bolsaGastos' => 0.0,
-                'pagosSinVencimiento' => 0.0,
                 'saldoProyectado' => $saldoActual,
                 'pasado' => $indice + 1 < (int) $hoy->format('n'),
             ];

@@ -1,14 +1,34 @@
 {% extends 'base.html.twig' %}
 
-{% block cabecera %} Documentos {% endblock %}
-{% block breadcrumb %} <li class="breadcrumb-item active">Documento</li>{% endblock %}
-{% block title %}Documento{% endblock %}
+{% block cabecera %} Presupuestos y documentos {% endblock %}
+{% block breadcrumb %} <li class="breadcrumb-item active">Detalle del documento</li>{% endblock %}
+{% block title %}{{ documento.tipoDocumento|capitalize }} {{ documento.numeroFormateado ?? 'en preparación' }}{% endblock %}
+
+{% block stylesheets %}
+<style>
+.page-titles{display:none}
+.documento-page{max-width:1500px;margin-right:auto;margin-left:auto}
+.documento-overview{overflow:visible;border:1px solid rgba(23,33,58,.08)!important;border-radius:20px;box-shadow:0 10px 30px rgba(23,33,58,.07)!important}.documento-overview>.card-body{padding:1.25rem}.documento-overview .dropdown-menu{z-index:1080}
+.documento-exit{display:inline-flex;align-items:center;gap:.4rem;margin-bottom:.75rem;color:#69738a;font-size:.8rem}
+.documento-identity{position:relative;z-index:20;overflow:visible;padding:1.05rem 1.25rem!important;margin-bottom:.85rem!important;border-radius:16px;color:#fff;background:linear-gradient(125deg,#17213a 0%,#263a68 58%,#236c79 100%)}
+.documento-identity h2{color:#fff;font-size:1.55rem}.documento-identity .text-muted{color:rgba(255,255,255,.68)!important}.documento-identity .btn-outline-secondary{color:#fff;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}.documento-identity .btn-outline-secondary:hover{background:rgba(255,255,255,.16)}.documento-identity .dropdown-menu{z-index:1090;min-width:210px;box-shadow:0 12px 30px rgba(23,33,58,.22)}
+.documento-next-step{padding:.65rem .85rem!important;margin-bottom:.85rem!important;border-color:#dce9ea!important;border-radius:12px!important;background:#f3f8f8!important}.documento-next-step .text-muted{line-height:1.35}
+.documento-meta-grid{display:grid;grid-template-columns:90px minmax(130px,.7fr) minmax(220px,1.35fr) auto minmax(390px,1.2fr);gap:.8rem 1rem;align-items:center;padding:.15rem .2rem}.documento-meta-grid>[class*=col-]{width:auto;max-width:none;padding:0;margin:0!important}
+.documento-economic{display:grid!important;grid-template-columns:repeat(4,minmax(88px,1fr));gap:0!important;justify-content:stretch!important;padding:.55rem .35rem;border-radius:12px;background:#f5f7fa}.documento-economic>div{min-width:0;padding:0 .7rem!important;border-right:1px solid #dfe4eb!important}.documento-economic>div:last-child{border:0!important}.documento-economic>div>div:last-child{white-space:nowrap}.documento-economic .fs-5{font-size:1rem!important}
+.documento-iva-row{margin-top:.8rem!important;padding-top:.8rem;border-top:1px solid #edf0f4}
+.offcanvas-linea{overflow:hidden}.offcanvas-linea>.offcanvas-header{flex:0 0 auto}.offcanvas-linea #form-linea{display:flex;flex:1 1 auto;min-height:0;flex-direction:column;overflow:hidden}.offcanvas-linea-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}.offcanvas-linea #form-linea>.offcanvas-footer{z-index:5;flex:0 0 auto;box-shadow:0 -8px 20px rgba(0,0,0,.18)}.servicios-habituales-lista{max-height:190px;padding-right:.35rem;overflow-y:auto;scrollbar-gutter:stable}.offcanvas-linea .servicios-habituales-lista .servicio-rapido{min-height:48px;margin-bottom:.4rem;padding:.5rem .7rem;gap:.7rem}.offcanvas-linea .servicios-habituales-lista .servicio-rapido-icono{width:30px;height:30px}.offcanvas-linea .servicios-habituales-lista .servicio-rapido-titulo{font-size:.9rem}.offcanvas-linea .servicios-habituales-lista .fw-semibold{font-size:.85rem}
+.documento-section-card{overflow:hidden;border:1px solid rgba(23,33,58,.08)!important;border-radius:20px;box-shadow:0 10px 30px rgba(23,33,58,.07)!important}.documento-section-card>.card-body{padding:1.25rem}.documento-section-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid #edf0f4}.documento-section-title{display:flex;align-items:center;gap:.75rem}.documento-section-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#263a68,#236c79);box-shadow:0 6px 14px rgba(35,108,121,.18)}.documento-section-title h4{font-size:1.05rem}.documento-section-card .table-responsive{border:1px solid #edf0f4;border-radius:14px}.documento-section-card .table thead th{border-bottom:1px solid #e5e9ef;background:#f5f7fa;color:#59647a;font-size:.75rem;text-transform:uppercase;letter-spacing:.025em}.documento-section-card .table tbody tr:last-child td{border-bottom:0}.documento-empty-state{padding:1.5rem;border:1px dashed #d8dee8!important;border-radius:14px!important;background:#f8fafc!important}.mano-obra-resumen-item{padding:1rem;border:1px solid #e7ebf1;border-radius:14px;background:#f8fafc}.badge-mano-obra{padding:.45rem .65rem;border:1px solid #dce7e8;color:#315d64;background:#eff6f6}.mano-obra-bullet-line{display:flex;gap:.55rem;margin-top:.35rem}.mano-obra-bullet-dot{flex:0 0 5px;width:5px;height:5px;margin-top:.5rem;border-radius:50%;background:#236c79}.mano-obra-empty-state{padding:1.5rem;text-align:center;border:1px dashed #d8dee8;border-radius:14px;background:#f8fafc}
+.documento-cobros-table{min-width:980px;margin-bottom:0}.documento-cobros-table td{vertical-align:middle}.documento-cobros-table td:nth-child(7),.documento-cobros-table td:nth-child(8){min-width:140px;max-width:260px;overflow-wrap:anywhere}
+@media(max-width:1199.98px){.documento-meta-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.documento-meta-grid>.col-md-4{grid-column:1/-1}.documento-economic{max-width:620px;margin-left:0}}
+@media(max-width:767.98px){.documento-overview,.documento-section-card{border-radius:16px}.documento-overview>.card-body,.documento-section-card>.card-body{padding:1rem}.documento-identity{padding:1rem!important}.documento-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.documento-meta-grid>.col-md-4{grid-column:1/-1}.documento-economic{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem!important}.documento-economic>div{border:0!important;text-align:left!important}.documento-section-heading{align-items:flex-start}.documento-section-heading>.d-flex{width:100%;flex-wrap:wrap}}
+</style>
+{% endblock %}
 
 {% block body %}
 
-<div class="row mb-3">
+<div class="row mb-3 documento-page">
     <div class="col-12">
-        <div class="card shadow-sm border-0">
+        <div class="card documento-overview">
             <div class="card-body">
 
                 {% if documento.rectificativaTpv %}
@@ -28,9 +48,25 @@
                     </div>
                 {% endif %}
 
-                {# FILA 1: IDENTIDAD + ACCIONES #}
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
-                    <div>
+                {# La navegación queda fuera de las acciones del presupuesto. #}
+                <div class="documento-exit">
+                    {% if documento.proyecto %}
+                        <a href="{{ path('app_proyecto_show', {id: documento.proyecto.id}) }}"
+                           class="small text-decoration-none">
+                            <span aria-hidden="true">←</span>
+                            Salir del presupuesto y volver a {{ documento.proyecto.nombre }}
+                        </a>
+                    {% else %}
+                        <a href="{{ path('documento_index') }}" class="small text-decoration-none">
+                            <span aria-hidden="true">←</span>
+                            Salir y volver al listado de documentos
+                        </a>
+                    {% endif %}
+                </div>
+
+                {# IDENTIDAD DEL DOCUMENTO #}
+                <div class="documento-identity d-flex justify-content-between align-items-start flex-wrap gap-3">
+                    <div class="me-auto">
                         <h2 class="mb-0 fw-bold">
                             {{ documento.numeroFormateado ?? 'BORRADOR' }}
                         </h2>
@@ -45,39 +81,22 @@
                         {% endif %}
                     </div>
 
-                    {% set btnBase = 'btn btn-sm' %}
-                    {% set btnPrimary = btnBase ~ ' btn-outline-primary' %}
-                    {% set btnDark = btnBase ~ ' btn-outline-dark' %}
-                    {% set btnSuccess = btnBase ~ ' btn-outline-success' %}
-                    {% set btnDanger = btnBase ~ ' btn-outline-danger' %}
-
-                    <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0 align-items-center">
-                        {% if documento.proyecto %}
-                        <a
-                            href="{{ path('app_proyecto_show', {id: documento.proyecto.id}) }}"
-                            target="_blank"
-                            class="{{ btnDark }}"
-                        >
-                            Volver a proyecto
-                        </a>
-                        {% else %}
-                            <a href="{{ path('documento_index') }}" class="{{ btnDark }}">Volver a documentos</a>
-                        {% endif %}
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
                         {% if acciones.puedeEditarCabecera %}
                             <button
                                 type="button"
-                                class="{{ btnPrimary }}"
+                                class="btn btn-sm btn-outline-secondary"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalCabecera"
                             >
-                                Editar cabecera
+                                Editar cliente
                             </button>
                         {% endif %}
 
                         {% if documento.tipoDocumento in ['ticket', 'ticket_rectificativo'] %}
                             <a
                                 href="{{ path('admin_ticket_asociar_cliente', {id: documento.id}) }}"
-                                class="{{ btnPrimary }}"
+                                class="btn btn-sm btn-outline-secondary"
                             >
                                 {{ documento.cliente ? 'Cambiar cliente' : 'Asociar cliente' }}
                             </a>
@@ -88,7 +107,7 @@
                                 action="{{ path('app_documento_entregar', {id: documento.id}) }}"
                                 class="d-inline">
 
-                                <button type="submit" class="{{ btnPrimary }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
                                     Marcar como entregado
                                 </button>
                             </form>
@@ -97,10 +116,10 @@
                         <div class="dropdown">
                             <button type="button"
                                     id="documento-pdf-menu"
-                                    class="{{ btnDark }} dropdown-toggle"
+                                    class="btn btn-sm btn-outline-secondary dropdown-toggle"
                                     data-bs-toggle="dropdown"
                                     aria-expanded="false">
-                                PDF
+                                Vista previa y PDF
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="documento-pdf-menu">
                                 <li>
@@ -137,39 +156,75 @@
                             </ul>
                         </div>
 
-                        {% if acciones.puedeAceptar %}
-                            <form method="post"
-                                action="{{ path('app_documento_aceptar', {id: documento.id}) }}"
-                                class="d-inline">
-
-                                <button type="submit" class="{{ btnSuccess }}">
-                                    Aceptar
-                                </button>
-                            </form>
-                        {% endif %}
-
-                        {% if acciones.puedeRechazar %}
-                            <form method="post"
-                                action="{{ path('app_documento_rechazar', {id: documento.id}) }}"
-                                class="d-inline">
-
-                                <button type="submit" class="{{ btnDanger }}">
-                                    Rechazar
-                                </button>
-                            </form>
-                        {% endif %}
-
                     </div>
                 </div>
 
-                {% if acciones.requiereClienteParaAceptar %}
-                    <p class="text-warning small mb-3">
-                        Asigna un cliente en «Editar cabecera» para poder aceptar este presupuesto.
-                    </p>
+                {# SIGUIENTE PASO: una sola zona cambia con el estado comercial. #}
+                {% if documento.tipoDocumento == 'presupuesto' %}
+                    <div class="documento-next-step rounded border {{ documento.estadoComercial == 'entregado' ? 'border-primary' : '' }}">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div>
+                                {% if acciones.puedeEntregar %}
+                                    <div class="fw-semibold">1. Prepara el presupuesto</div>
+                                    <div class="text-muted small">
+                                        Revisa el cliente, los trabajos y los importes. Cuando esté listo, indica que se ha enviado al cliente.
+                                    </div>
+                                {% elseif documento.estadoComercial == 'entregado' %}
+                                    <div class="fw-semibold">2. Registra la respuesta del cliente</div>
+                                    <div class="text-muted small">
+                                        Este presupuesto ya figura como enviado. Indica si el cliente lo acepta o lo rechaza.
+                                    </div>
+                                {% elseif documento.estadoComercial == 'aceptado' %}
+                                    <div class="fw-semibold text-success">Presupuesto aceptado</div>
+                                    <div class="text-muted small">La edición está cerrada. Continúa la gestión desde la ficha del proyecto.</div>
+                                {% elseif documento.estadoComercial == 'rechazado' %}
+                                    <div class="fw-semibold text-danger">Presupuesto rechazado</div>
+                                    <div class="text-muted small">La edición está cerrada y no quedan acciones pendientes.</div>
+                                {% elseif documento.estadoComercial == 'convertido' %}
+                                    <div class="fw-semibold">Presupuesto convertido</div>
+                                    <div class="text-muted small">Este presupuesto ya se ha convertido y queda disponible como consulta.</div>
+                                {% else %}
+                                    <div class="fw-semibold">Estado: {{ documento.estadoComercial|capitalize }}</div>
+                                    <div class="text-muted small">Consulta las acciones disponibles para continuar.</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if acciones.puedeEntregar %}
+                                    <form method="post" action="{{ path('app_documento_entregar', {id: documento.id}) }}">
+                                        <button type="submit" class="btn btn-sm btn-primary">Marcar como enviado al cliente</button>
+                                    </form>
+                                {% endif %}
+                                {% if acciones.puedeAceptar %}
+                                    <form method="post" action="{{ path('app_documento_aceptar', {id: documento.id}) }}">
+                                        <button type="submit" class="btn btn-sm btn-success">El cliente lo acepta</button>
+                                    </form>
+                                {% endif %}
+                                {% if acciones.puedeRechazar %}
+                                    <form method="post" action="{{ path('app_documento_rechazar', {id: documento.id}) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">El cliente lo rechaza</button>
+                                    </form>
+                                {% endif %}
+                                {% if documento.estadoComercial in ['aceptado', 'convertido'] and documento.proyecto %}
+                                    <a href="{{ path('app_proyecto_show', {id: documento.proyecto.id}) }}" class="btn btn-sm btn-primary">
+                                        Continuar en el proyecto
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if acciones.requiereClienteParaAceptar %}
+                            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small" role="alert">
+                                Falta asignar un cliente. Usa «Editar cliente» para poder registrar su aceptación.
+                            </div>
+                        {% endif %}
+                    </div>
+                {% elseif acciones.mensajeBloqueo %}
+                    <div class="alert alert-info mb-4">{{ acciones.mensajeBloqueo }}</div>
                 {% endif %}
 
                 {# FILA 2: DATOS PRINCIPALES #}
-                <div class="row g-3 align-items-start">
+                <div class="documento-meta-grid">
 
                     <div class="col-md-2">
                         <div class="small text-muted">Fecha</div>
@@ -216,7 +271,7 @@
                     </div>
 
                     <div class="col-md-4 ms-auto">
-                        <div class="d-flex gap-4 justify-content-end">
+                        <div class="documento-economic">
                             <div class="text-center px-3 border-end">
                                 <div class="small text-muted">Margen</div>
                                 <div class="fw-semibold">
@@ -250,12 +305,11 @@
 
                 </div>
                 {% if documento.tipoDocumento == 'presupuesto' and acciones.puedeEditarLineas %}
-                    <hr class="my-3">
                     <form
                         method="post"
                         action="{{ path('app_documento_cambiar_iva_factura', {id: documento.id}) }}"
                         id="form-iva-factura"
-                        class="d-flex flex-wrap align-items-center justify-content-end gap-2"
+                        class="documento-iva-row d-flex flex-wrap align-items-center justify-content-end gap-2"
                     >
                         <input
                             type="hidden"
@@ -399,18 +453,30 @@
 </div>
 {# ── COBROS ── #}
 {% if (acciones.puedeRegistrarCobro or documento.ticketTpv) and not documento.proyecto %}
-<div class="row mt-4">
+<div class="row mt-4 documento-page">
     <div class="col-12">
-        <div class="card">
-            <div class="border-bottom title-part-padding d-flex justify-content-between align-items-center">
-                <h4 class="card-title mb-0">Cobros</h4>
-                {% if acciones.puedeRegistrarCobro and documento.estadoCobro != 'cobrado' %}
-                    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoCobro">
-                        + Registrar cobro
-                    </button>
-                {% endif %}
-            </div>
+        <div class="card documento-section-card">
             <div class="card-body">
+
+                <div class="documento-section-heading">
+                    <div class="documento-section-title">
+                        <div class="documento-section-icon">
+                            <i class="ti-money"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0">Cobros</h4>
+                            <div class="text-muted small">
+                                Pagos registrados y saldo pendiente del documento
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if acciones.puedeRegistrarCobro and documento.estadoCobro != 'cobrado' %}
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoCobro">
+                            Registrar cobro
+                        </button>
+                    {% endif %}
+                </div>
 
                 {% include 'documento/_resumen_factura_final.html.twig' with {documento: documento} only %}
 
@@ -438,7 +504,7 @@
                     <p class="text-muted">Sin cobros registrados.</p>
                 {% else %}
                     <div class="table-responsive">
-                        <table class="table table-sm table-striped table-bordered">
+                        <table class="table table-sm table-striped table-bordered documento-cobros-table">
                             <thead>
                                 <tr>
                                     <th>Fecha</th>
@@ -594,20 +660,23 @@
 {% endif %}
 {# TABLA DE LÍNEAS #}
 
-<div class="row">
+<div class="row documento-page">
     <div class="col-12">
-        <div class="card shadow-sm border-0">
+        <div class="card documento-section-card">
             <div class="card-body">
 
-                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                    <div>
-                        <h4 class="mb-0">Líneas del documento</h4>
-                        <div class="text-muted small">
-                            Productos, mano de obra y servicios
+                <div class="documento-section-heading">
+                    <div class="documento-section-title">
+                        <div class="documento-section-icon"><i class="ti-layout-list-thumb"></i></div>
+                        <div>
+                            <h4 class="mb-0">Líneas del documento</h4>
+                            <div class="text-muted small">
+                                Productos, mano de obra y servicios
+                            </div>
                         </div>
                     </div>
 
-                    <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <div class="d-flex gap-2">
                         {% if acciones.puedeAnadirLinea %}                    
                         <a
                             class="btn btn-sm btn-outline-primary"
@@ -719,12 +788,19 @@
                                                         Editar
                                                     </button>
                                                     {% set tokenEliminar = csrf_token('eliminar-linea-' ~ linea.id) %}
-                                                    <form method="post"
+                                                    {% set formularioEliminarId = 'form-eliminar-linea-' ~ linea.id %}
+                                                    <form id="{{ formularioEliminarId }}"
+                                                        method="post"
                                                         action="{{ path('app_documento_linea_eliminar', {id: linea.id}) }}"
                                                         class="d-inline"
                                                         onsubmit="return confirm('¿Seguro que quieres eliminar esta línea?');">
-                                                        <input type="hidden" name="_token" value="{{ tokenEliminar }}">
-                                                        <button type="submit" class="btn btn-sm btn-danger">
+                                                        <input type="hidden"
+                                                               name="_token"
+                                                               value="{{ tokenEliminar }}"
+                                                               form="{{ formularioEliminarId }}">
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-danger"
+                                                                form="{{ formularioEliminarId }}">
                                                             Borrar
                                                         </button>
                                                     </form>
@@ -737,7 +813,7 @@
                         </table>
                     </div>
                 {% else %}
-                    <div class="border rounded p-4 bg-light-subtle">
+                    <div class="documento-empty-state">
                         <div class="fw-semibold mb-1">Todavía no hay líneas</div>
                         <div class="text-muted small">
                             Empieza añadiendo un producto, una mano de obra o un servicio.
@@ -758,15 +834,14 @@
 
 
 {# ── MANO DE OBRA ── #}
-<div class="row mt-4">
+<div class="row mt-4 documento-page">
     <div class="col-12">
-        <div class="card shadow-sm border-0 card-mano-obra-resumen">
-            <div class="card-body p-4">
+        <div class="card documento-section-card card-mano-obra-resumen">
+            <div class="card-body">
 
-                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
-                    <div>
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <div class="mano-obra-icon-wrap">
+                <div class="documento-section-heading">
+                    <div class="documento-section-title">
+                            <div class="documento-section-icon">
                                 <i class="ti-write"></i>
                             </div>
                             <div>
@@ -775,19 +850,6 @@
                                     Descripción técnica para presupuesto y control interno
                                 </div>
                             </div>
-                        </div>
-
-                        {% set totalCategorias = documento.manoObra|length %}
-
-                        {% if totalCategorias > 0 %}
-                            <div class="text-muted small">
-                                {{ totalCategorias }} categoría{{ totalCategorias > 1 ? 's' : '' }} configurada{{ totalCategorias > 1 ? 's' : '' }}
-                            </div>
-                        {% else %}
-                            <div class="text-muted small">
-                                Todavía no has configurado la mano de obra descriptiva
-                            </div>
-                        {% endif %}
                     </div>
 
                     <div class="d-flex gap-2">
@@ -800,6 +862,8 @@
                         </button>
                     </div>
                 </div>
+
+                {% set totalCategorias = documento.manoObra|length %}
 
                 {% if documento.manoObra|length > 0 %}
                     <div class="mb-3 d-flex flex-wrap gap-2">
@@ -902,7 +966,7 @@
             </svg>
           </div>
           <div>
-            <h5 class="modal-title mb-0">Editar cabecera</h5>
+            <h5 class="modal-title mb-0">Editar cliente</h5>
             <div class="modal-doc-ref">
               {{ documento.numeroFormateado ?? 'BORRADOR' }} · {{ documento.tipoDocumento }}
             </div>
@@ -917,46 +981,88 @@
         <div class="modal-body px-4 pt-3 pb-2">
           <div class="row g-3">
 
-            <div class="col-md-4">
-              <label class="form-label form-label-upper">Cliente</label>
-              <select name="clienteId" class="form-select form-select-custom">
-                <option value="">Sin cliente</option>
-                {% for cliente in clientes %}
-                  <option value="{{ cliente.id }}"
-                    {% if documento.cliente and documento.cliente.id == cliente.id %}selected{% endif %}>
-                    {{ cliente.nombreCl }}
-                  </option>
-                {% endfor %}
-              </select>
-            </div>
+            {% if documento.cliente %}
+              <input type="hidden" name="clienteId" value="{{ documento.cliente.id }}">
+              <div class="col-md-6">
+                <label class="form-label form-label-upper">Nombre</label>
+                <input type="text" name="cliente[nombre]" class="form-control form-control-custom" value="{{ documento.cliente.nombreCl }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label form-label-upper">Apellidos</label>
+                <input type="text" name="cliente[apellidos]" class="form-control form-control-custom" value="{{ documento.cliente.apellidosCl }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label form-label-upper">Teléfono principal</label>
+                <input type="tel" name="cliente[telefono1]" class="form-control form-control-custom" value="{{ documento.cliente.telefono1Cl }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label form-label-upper">Teléfono alternativo</label>
+                <input type="tel" name="cliente[telefono2]" class="form-control form-control-custom" value="{{ documento.cliente.telefono2Cl }}">
+              </div>
+              <div class="col-md-8">
+                <label class="form-label form-label-upper">Dirección</label>
+                <input type="text" name="cliente[direccion]" class="form-control form-control-custom" value="{{ documento.cliente.direccionCl }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label form-label-upper">Ciudad</label>
+                <input type="text" name="cliente[ciudad]" class="form-control form-control-custom" value="{{ documento.cliente.ciudadCl }}">
+              </div>
+              <div class="col-md-7">
+                <label class="form-label form-label-upper">Correo electrónico</label>
+                <input type="email" name="cliente[email]" class="form-control form-control-custom" value="{{ documento.cliente.emailCl }}">
+              </div>
+            {% else %}
+              <div class="col-12">
+                <label class="form-label form-label-upper">¿Qué quieres hacer?</label>
+                <select name="modoCliente" id="modo-cliente" class="form-select form-select-custom" onchange="cambiarModoCliente()">
+                  <option value="existente">Seleccionar un cliente existente</option>
+                  <option value="nuevo">Crear un cliente nuevo</option>
+                </select>
+              </div>
 
-            <div class="col-md-4">
-              <label class="form-label form-label-upper">Proyecto</label>
-              <select name="proyectoId" class="form-select form-select-custom">
-                <option value="">Sin proyecto</option>
-                {% for proyecto in proyectos %}
-                  <option value="{{ proyecto.id }}"
-                    {% if documento.proyecto and documento.proyecto.id == proyecto.id %}selected{% endif %}>
-                    {{ proyecto.nombre }}
-                  </option>
-                {% endfor %}
-              </select>
-            </div>
+              <div class="col-12" id="cliente-existente">
+                <label class="form-label form-label-upper">Cliente existente</label>
+                <select name="clienteId" id="cliente-existente-id" class="form-select form-select-custom" required>
+                  <option value="">Selecciona un cliente</option>
+                  {% for cliente in clientes %}
+                    <option value="{{ cliente.id }}">{{ cliente.nombreCl }} {{ cliente.apellidosCl }}{% if cliente.telefono1Cl %} · {{ cliente.telefono1Cl }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+              </div>
 
-            <div class="col-md-4">
-              <label class="form-label form-label-upper">Fecha emisión</label>
-              <input type="date"
-                     name="fechaEmision"
-                     class="form-control form-control-custom"
-                     value="{{ documento.fechaEmision ? documento.fechaEmision|date('Y-m-d') : '' }}">
-            </div>
-
-            <div class="col-12">
-              <label class="form-label form-label-upper">Notas</label>
-              <textarea name="notas"
-                        rows="3"
-                        class="form-control form-control-custom">{{ documento.notas }}</textarea>
-            </div>
+              <div class="col-12 d-none" id="cliente-nuevo">
+                <div class="row g-3 border rounded p-3 mx-0 bg-light-subtle">
+                  <div class="col-md-6">
+                    <label class="form-label form-label-upper">Nombre</label>
+                    <input type="text" name="nuevoCliente[nombre]" id="nuevo-cliente-nombre" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label form-label-upper">Apellidos</label>
+                    <input type="text" name="nuevoCliente[apellidos]" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label form-label-upper">Teléfono principal</label>
+                    <input type="tel" name="nuevoCliente[telefono1]" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label form-label-upper">Teléfono alternativo</label>
+                    <input type="tel" name="nuevoCliente[telefono2]" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-md-8">
+                    <label class="form-label form-label-upper">Dirección</label>
+                    <input type="text" name="nuevoCliente[direccion]" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label form-label-upper">Ciudad</label>
+                    <input type="text" name="nuevoCliente[ciudad]" class="form-control form-control-custom">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label form-label-upper">Correo electrónico</label>
+                    <input type="email" name="nuevoCliente[email]" class="form-control form-control-custom">
+                  </div>
+                </div>
+              </div>
+            {% endif %}
 
           </div>
         </div>
@@ -1041,6 +1147,8 @@
   <form method="post"
         action="{{ path('app_documento_guardar_linea', {id: documento.id}) }}"
         id="form-linea">
+
+    <div class="offcanvas-linea-scroll">
 
     <input type="hidden" name="productoId" id="hidden-producto-id">
     <input type="hidden" name="tipoLinea" id="hidden-tipo-linea" value="producto">
@@ -1183,22 +1291,10 @@
         </div>
         </div>
       </div>
-        <div class="px-4 py-3 border-bottom bg-light-subtle" id="bloque-destino-facturacion">
-            <label class="form-label-upper">Destino de facturación</label>
-
-            <select name="destinoFacturacion"
-                    id="f-destino-facturacion"
-                    class="form-select">
-                <option value="pendiente">Pendiente de clasificar</option>
-                <option value="factura_obra">Factura obra</option>
-                <option value="ticket_tienda">Ticket tienda</option>
-                <option value="no_facturable">No facturable</option>
-            </select>
-
-            <div class="form-text small">
-                Define si esta línea acabará en factura de obra, ticket de tienda o solo como información.
-            </div>
-        </div>
+        <input type="hidden"
+               name="destinoFacturacion"
+               id="f-destino-facturacion"
+               value="factura_obra">
     </div>
 
 
@@ -1206,33 +1302,67 @@
     {# ── SERVICIO ─────────────────────────────────────────── #}
     <div id="fase-formulario-servicio" class="d-none">
       <div class="px-4 py-3 offcanvas-form-bg flex-grow-1">
+        <input type="hidden" id="f-coste-servicio-predeterminado" disabled>
         {# SERVICIOS HABITUALES #}
         <div class="mb-4">
         <label class="form-label-upper mb-2">Servicios habituales</label>
 
+        <div class="servicios-habituales-lista">
+
         <div class="servicio-rapido"
-            onclick="seleccionarServicio('Mano de obra albañilería y fontanería')">
+            onclick="seleccionarServicio('Mano de obra y albañilería', 4477, 3400)">
             <div class="servicio-rapido-icono">MO</div>
             <div class="servicio-rapido-titulo">
-            Mano de obra albañilería y fontanería
+            Mano de obra y albañilería
             </div>
+            <div class="ms-auto fw-semibold text-nowrap">4.477,00 €</div>
         </div>
 
         <div class="servicio-rapido"
-            onclick="seleccionarServicio('Colocación de mampara')">
+            onclick="seleccionarServicio('Colocar mampara', 110, 75)">
             <div class="servicio-rapido-icono">MA</div>
             <div class="servicio-rapido-titulo">
-            Colocación de mampara
+            Colocar mampara
             </div>
+            <div class="ms-auto fw-semibold text-nowrap">110,00 €</div>
         </div>
 
         <div class="servicio-rapido"
-            onclick="seleccionarServicio('Colocación de mampara')">
-            <div class="servicio-rapido-icono">MA</div>
+            onclick="seleccionarServicio('Trabajos de pintura o escayola', 85, 50)">
+            <div class="servicio-rapido-icono">PE</div>
             <div class="servicio-rapido-titulo">
             Trabajos de pintura o escayola
             </div>
-        </div>        
+            <div class="ms-auto fw-semibold text-nowrap">85,00 €</div>
+        </div>
+
+        <div class="servicio-rapido"
+            onclick="seleccionarServicio('Mano de obra y albañilería de plato', 850, 650)">
+            <div class="servicio-rapido-icono">AP</div>
+            <div class="servicio-rapido-titulo">
+            Mano de obra y albañilería de plato
+            </div>
+            <div class="ms-auto fw-semibold text-nowrap">880,00 €</div>
+        </div>
+
+        <div class="servicio-rapido"
+            onclick="seleccionarServicio('Mano de obra y albañilería hasta cenefa', 1000, 800)">
+            <div class="servicio-rapido-icono">AC</div>
+            <div class="servicio-rapido-titulo">
+            Mano de obra y albañilería hasta cenefa
+            </div>
+            <div class="ms-auto fw-semibold text-nowrap">990,00 €</div>
+        </div>
+
+        <div class="servicio-rapido"
+            onclick="seleccionarServicio('Mano de obra y albañilería hasta el techo', 1100, 900)">
+            <div class="servicio-rapido-icono">AT</div>
+            <div class="servicio-rapido-titulo">
+            Mano de obra y albañilería hasta el techo
+            </div>
+            <div class="ms-auto fw-semibold text-nowrap">1.200,00 €</div>
+        </div>
+        </div>
         </div>      
         <div class="mb-3">
           <label class="form-label-upper">Descripción</label>
@@ -1373,6 +1503,8 @@
           Guardar coste
         </button>
       </div>
+    </div>
+
     </div>
 
     <div class="offcanvas-footer border-top px-4 py-3 d-flex justify-content-end gap-2">
@@ -1575,11 +1707,32 @@
     {% endif %}
 
     let searchTimer = null;
-    const IVA_TICKET = 21;
     const IVA_FACTURA_ACTUAL = {{ ivaFacturaEstado.mixto ? 'null' : ivaFacturaEstado.valor|default(21) }};
     const TIENE_LINEAS_FACTURA = {{ ivaFacturaEstado.tieneLineasFactura ? 'true' : 'false' }};
     const PRODUCTOS = {{ productosBuscador|json_encode|raw }};
     let hayCambiosEnLineas = false;
+
+    function cambiarModoCliente() {
+        const modo = document.getElementById('modo-cliente')?.value;
+        const bloqueExistente = document.getElementById('cliente-existente');
+        const bloqueNuevo = document.getElementById('cliente-nuevo');
+        const selectorExistente = document.getElementById('cliente-existente-id');
+        const nombreNuevo = document.getElementById('nuevo-cliente-nombre');
+
+        if (!bloqueExistente || !bloqueNuevo) {
+            return;
+        }
+
+        const crearNuevo = modo === 'nuevo';
+        bloqueExistente.classList.toggle('d-none', crearNuevo);
+        bloqueNuevo.classList.toggle('d-none', !crearNuevo);
+        selectorExistente?.toggleAttribute('required', !crearNuevo);
+        nombreNuevo?.toggleAttribute('required', crearNuevo);
+
+        if (crearNuevo) {
+            nombreNuevo?.focus();
+        }
+    }
 
     function getIvaFacturaActual() {
         const selector = document.getElementById('selector-iva-factura');
@@ -1592,13 +1745,7 @@
     }
 
     function getIvaLineaActual() {
-        const destino = document.getElementById('f-destino-facturacion')?.value;
-
-        if (destino === 'factura_obra') {
-            return getIvaFacturaActual();
-        }
-
-        return IVA_TICKET;
+        return getIvaFacturaActual();
     }
 
     function actualizarEtiquetaIvaLinea() {
@@ -1639,7 +1786,7 @@
         document.getElementById('offcanvas-title').textContent = 'Editar línea';
         document.getElementById('offcanvas-subtitle').textContent = 'Modifica los datos de la línea';
         document.getElementById('btn-guardar-linea').textContent = 'Guardar cambios';
-        document.getElementById('f-destino-facturacion').value = destinoFacturacion || 'pendiente';
+        document.getElementById('f-destino-facturacion').value = 'factura_obra';
 
         cambiarTipoLinea(tipo);
 
@@ -1768,21 +1915,12 @@
     }
 
     function cambiarTipoLinea(tipo) {
+        limpiarCosteServicioPredeterminado();
         document.getElementById('hidden-tipo-linea').value = tipo;
         const destinoSelect = document.getElementById('f-destino-facturacion');
 
-        if (destinoSelect && !document.getElementById('hidden-linea-id').value) {
-            if (tipo === 'producto') {
-                destinoSelect.value = 'ticket_tienda';
-            }
-
-            if (tipo === 'servicio' || tipo === 'mano_obra') {
-                destinoSelect.value = 'factura_obra';
-            }
-
-            if (tipo === 'comentario') {
-                destinoSelect.value = 'no_facturable';
-            }
+        if (destinoSelect) {
+            destinoSelect.value = 'factura_obra';
         }        
 
         actualizarEtiquetaIvaLinea();
@@ -1883,7 +2021,7 @@
         activarFaseFormularioProducto();
 
         const precioConIva = parseFloat(pvp || 0);
-        const tipoIva = getIvaLineaActual() ?? IVA_TICKET;
+        const tipoIva = getIvaLineaActual() ?? 21;
         const precioSinIva = precioConIva / (1 + tipoIva / 100);
 
         document.getElementById('f-descripcion').value = nombre;
@@ -1912,7 +2050,7 @@
         const cant = parseFloat(document.getElementById('f-cantidad').value) || 0;
         const precioConIva = parseFloat(document.getElementById('f-precio-iva').value) || 0;
         const dto = parseFloat(document.getElementById('f-descuento').value) || 0;
-        const tipoIva = getIvaLineaActual() ?? IVA_TICKET;
+        const tipoIva = getIvaLineaActual() ?? 21;
 
         // Aplicar descuento sobre precio con IVA
         const precioConIvaDto = precioConIva * (1 - dto / 100);
@@ -1943,7 +2081,7 @@
         const cant = parseFloat(document.getElementById('f-cantidad-servicio').value) || 0;
         const precioConIva = parseFloat(document.getElementById('f-precio-iva-servicio').value) || 0;
         const dto = parseFloat(document.getElementById('f-descuento-servicio').value) || 0;
-        const tipoIva = getIvaLineaActual() ?? IVA_TICKET;
+        const tipoIva = getIvaLineaActual() ?? 21;
 
         const totalBrutoConIva = cant * precioConIva;
         const total = totalBrutoConIva * (1 - dto / 100);
@@ -2087,7 +2225,7 @@
         document.getElementById('hidden-producto-id').value = '';
         document.getElementById('hidden-tipo-linea').value = 'producto';
         document.getElementById('hidden-origen-linea').value = 'manual';
-        document.getElementById('f-destino-facturacion').value = 'ticket_tienda';
+        document.getElementById('f-destino-facturacion').value = 'factura_obra';
 
         document.getElementById('bloque-coste-estimado').classList.add('d-none');
         document.getElementById('f-coste-estimado').value = '';
@@ -2174,7 +2312,7 @@
         document.getElementById('hidden-tipo-linea').value = 'producto';
         document.getElementById('hidden-origen-linea').value = 'manual';
 
-        document.getElementById('f-destino-facturacion').value = 'ticket_tienda';
+        document.getElementById('f-destino-facturacion').value = 'factura_obra';
 
         document.getElementById('producto-search').value = '';
         document.getElementById('producto-seleccionado-nombre').textContent = '';
@@ -2209,16 +2347,39 @@
             document.getElementById('producto-search')?.focus();
         }, 50);
     }
-    function seleccionarServicio(descripcion) {
+    function seleccionarServicio(descripcion, precioConIva, costeSinIva) {
+        limpiarCosteServicioPredeterminado();
         document.getElementById('f-descripcion-servicio').value = descripcion;
         document.getElementById('f-cantidad-servicio').value = '1';
         document.getElementById('f-descuento-servicio').value = '0';
+        document.getElementById('f-precio-iva-servicio').value = Number(precioConIva).toFixed(2);
+
+        if (Number.isFinite(Number(costeSinIva))) {
+            const coste = document.getElementById('f-coste-servicio-predeterminado');
+            coste.name = 'coste';
+            coste.value = Number(costeSinIva).toFixed(2);
+            coste.disabled = false;
+        }
+
+        calcularSubtotalServicio();
 
         setTimeout(() => {
             const precio = document.getElementById('f-precio-iva-servicio');
             precio?.focus();
             precio?.select();
         }, 50);
+    }
+
+    function limpiarCosteServicioPredeterminado() {
+        const coste = document.getElementById('f-coste-servicio-predeterminado');
+
+        if (!coste) {
+            return;
+        }
+
+        coste.removeAttribute('name');
+        coste.value = '';
+        coste.disabled = true;
     }
     function refrescarInputsManoObra() {
         const container = document.getElementById('mano-obra-hidden-inputs');

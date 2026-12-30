@@ -1,0 +1,19 @@
+<form method="get" action="{{ action }}" class="d-flex align-items-center gap-2" role="search" style="width: min(100%, 430px);">
+    <label for="{{ id }}" class="visually-hidden">{{ label|default('Buscar') }}</label>
+    <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white text-muted" aria-hidden="true"><i class="ti-search"></i></span>
+        <input
+            type="search"
+            id="{{ id }}"
+            name="q"
+            value="{{ value|default('') }}"
+            class="form-control"
+            placeholder="{{ placeholder|default('Buscar…') }}"
+            autocomplete="off"
+        >
+        {% if value|default('') %}
+            <a href="{{ action }}" class="btn btn-outline-secondary" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">×</a>
+        {% endif %}
+        <button type="submit" class="btn btn-outline-primary">Buscar</button>
+    </div>
+</form>

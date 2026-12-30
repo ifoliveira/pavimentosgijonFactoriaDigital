@@ -67,7 +67,7 @@ final class DocumentoTicketViewTest extends KernelTestCase
         ]);
         self::assertStringContainsString('T2026-0042', $html);
         self::assertStringContainsString('LOCAL-42', $html);
-        self::assertStringContainsString('Volver a documentos', $html);
+        self::assertStringContainsString('Salir y volver al listado de documentos', $html);
         self::assertStringNotContainsString('Volver a proyecto', $html);
         self::assertStringNotContainsString('title="Borrar cobro"', $html);
         self::assertStringContainsString('PDF sin desglose', $html);

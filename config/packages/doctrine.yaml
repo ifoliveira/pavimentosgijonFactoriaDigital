@@ -1,6 +1,11 @@
 doctrine:
     dbal:
-        url: '%env(resolve:DATABASE_URL)%'
+        default_connection: default
+        connections:
+            default:
+                url: '%env(resolve:DATABASE_URL)%'
+            historico:
+                url: '%env(resolve:DATABASE_HISTORICO_URL)%'
         types:
             uuid: Symfony\Bridge\Doctrine\Types\UuidType
 

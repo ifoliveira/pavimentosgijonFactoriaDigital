@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Obras finalizadas{% endblock %}
+{% block cabecera %}Obras finalizadas{% endblock %}
+
+{% block stylesheets %}
+<style>
+.page-titles{display:none}
+.finished-page{--ink:#17213a;--muted:#69738a;max-width:1180px;margin:0 auto 2rem}.finished-head{display:flex;flex-wrap:wrap;align-items-end;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}.finished-head h1{margin:0;color:var(--ink);font-size:1.8rem;letter-spacing:-.03em}.finished-head p{margin:.35rem 0 0;color:var(--muted)}
+.finished-card{height:100%;overflow:hidden;border:1px solid rgba(23,33,58,.08);border-radius:19px;background:#fff;box-shadow:0 10px 28px rgba(23,33,58,.07)}.finished-card__body{padding:1.25rem}.finished-card__top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.8rem}.finished-card__badge{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .65rem;border-radius:999px;background:#e9f4ed;color:#47715a;font-size:.72rem;font-weight:750}.finished-card h2{margin-bottom:.2rem;color:var(--ink);font-size:1.18rem}.finished-client{color:var(--muted);font-size:.9rem}
+.finished-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:1rem 0}.finished-metric{padding:.75rem;border-radius:12px;background:#f5f7fa}.finished-metric small{display:block;color:var(--muted)}.finished-metric strong{color:var(--ink)}
+.finished-invoices{padding-top:.8rem;border-top:1px solid #edf0f4}.finished-invoice{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.55rem 0}.finished-invoice+.finished-invoice{border-top:1px solid #f0f2f5}.finished-actions{display:flex;justify-content:flex-end;padding:0 1.25rem 1.25rem}
+.finished-search{padding:1rem;margin-bottom:1.25rem;border:1px solid rgba(23,33,58,.08);border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(23,33,58,.05)}.finished-search .form-control{min-height:44px;border-radius:11px}.finished-search .btn{border-radius:11px}
+.finished-back{display:inline-flex!important;flex:0 0 auto!important;align-items:center;justify-content:center;width:auto!important;min-width:0!important;height:32px!important;padding:0 12px!important;font-size:.78rem!important;line-height:1!important;border-radius:8px!important}
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="finished-page">
+    <header class="finished-head">
+        <div><h1>Obras finalizadas</h1><p>{{ totalObras }} {{ totalObras == 1 ? 'obra encontrada' : 'obras encontradas' }}.</p></div>
+        <a href="{{ path('admin_pro') }}" class="btn btn-outline-secondary finished-back">Volver al inicio</a>
+    </header>
+
+    <form method="get" action="{{ path('admin_obras_finalizadas') }}" class="finished-search">
+        <div class="row g-2 align-items-center">
+            <div class="col">
+                <label for="buscar-obras-finalizadas" class="visually-hidden">Buscar obras finalizadas</label>
+                <input id="buscar-obras-finalizadas" type="search" name="q" value="{{ busqueda }}" class="form-control" placeholder="Buscar por obra, cliente, dirección, número de proyecto o factura…">
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary px-4"><i class="ti-search me-1"></i>Buscar</button></div>
+            {% if busqueda %}<div class="col-auto"><a href="{{ path('admin_obras_finalizadas') }}" class="btn btn-outline-secondary">Limpiar</a></div>{% endif %}
+        </div>
+    </form>
+
+    <div class="row g-3">
+        {% for item in obras %}
+            {% set proyecto = item.proyecto %}
+            <div class="col-md-6 col-xl-4">
+                <article class="finished-card">
+                    <div class="finished-card__body">
+                        <div class="finished-card__top">
+                            <span class="finished-card__badge"><i class="ti-check"></i> Obra finalizada</span>
+                            <small class="text-muted">#{{ proyecto.id }}</small>
+                        </div>
+                        <h2>{{ proyecto.nombre ?: 'Proyecto sin nombre' }}</h2>
+                        <div class="finished-client">{{ item.clienteNombre }}</div>
+                        {% if item.direccion %}<div class="small text-muted mt-1"><i class="ti-location-pin me-1"></i>{{ item.direccion }}</div>{% endif %}
+                        <div class="small text-muted mt-2">Finalizada: {{ proyecto.fechaFinReal ? proyecto.fechaFinReal|date('d/m/Y') : 'sin fecha indicada' }}</div>
+
+                        <div class="finished-metrics">
+                            <div class="finished-metric"><small>Total obra</small><strong>{{ item.total|format_currency('EUR', locale='es') }}</strong></div>
+                            <div class="finished-metric"><small>Cobrado</small><strong class="text-success">{{ item.cobrado|format_currency('EUR', locale='es') }}</strong></div>
+                        </div>
+
+                        <div class="finished-invoices">
+                            <div class="small fw-semibold mb-1">Facturas</div>
+                            {% for factura in item.facturas %}
+                                {% set numero = factura.numero ? factura.numeroFormateado : 'Borrador #' ~ factura.id %}
+                                <div class="finished-invoice">
+                                    <div><div class="small fw-semibold">{{ numero }}</div><div class="small text-muted">{{ factura.esFacturaAnticipo() ? 'Anticipo' : 'Final' }}</div></div>
+                                    <a href="{{ path('app_documento_pdf', {id: factura.id, tpl: 'clasico'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary"><i class="ti-printer me-1"></i>Imprimir</a>
+                                </div>
+                            {% else %}
+                                <div class="small text-muted py-2">No hay facturas para imprimir.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="finished-actions">
+                        <a href="{{ path('admin_proyecto_pendiente_show', {id: proyecto.id}) }}" class="btn btn-sm btn-outline-secondary">Ver proyecto</a>
+                    </div>
+                </article>
+            </div>
+        {% else %}
+            <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body py-5 text-center"><i class="ti-check-box text-muted" style="font-size:40px"></i><h2 class="h4 mt-3">Todavía no hay obras finalizadas</h2></div></div></div>
+        {% endfor %}
+    </div>
+
+    {% if totalPaginas > 1 %}
+        <nav class="mt-4" aria-label="Paginación de obras finalizadas">
+            <ul class="pagination justify-content-center">
+                <li class="page-item {{ pagina == 1 ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ path('admin_obras_finalizadas', {q: busqueda, pagina: pagina - 1}) }}">Anterior</a>
+                </li>
+                {% set inicio = max(1, pagina - 2) %}
+                {% set fin = min(totalPaginas, pagina + 2) %}
+                {% for numeroPagina in inicio..fin %}
+                    <li class="page-item {{ numeroPagina == pagina ? 'active' : '' }}">
+                        <a class="page-link" href="{{ path('admin_obras_finalizadas', {q: busqueda, pagina: numeroPagina}) }}">{{ numeroPagina }}</a>
+                    </li>
+                {% endfor %}
+                <li class="page-item {{ pagina == totalPaginas ? 'disabled' : '' }}">
+                    <a class="page-link" href="{{ path('admin_obras_finalizadas', {q: busqueda, pagina: pagina + 1}) }}">Siguiente</a>
+                </li>
+            </ul>
+        </nav>
+    {% endif %}
+</main>
+{% endblock %}

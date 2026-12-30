@@ -38,8 +38,10 @@ use App\Service\ProyectoGasto\ProyectoGastoService;
 class ProyectoController extends AbstractController
 {
     #[Route('/nuevo', name: 'app_proyecto_new', methods: ['GET', 'POST'])]
+    #[Route('/nuevo-presupuesto', name: 'app_presupuesto_new', methods: ['GET', 'POST'])]
     public function new(Request $request, ProyectoPresupuestoFactory $proyectoPresupuestoFactory): Response
     {
+        $esNuevoPresupuesto = $request->attributes->get('_route') === 'app_presupuesto_new';
         $proyecto = new Proyecto();
 
         $form = $this->createForm(ProyectoType::class, $proyecto);
@@ -58,14 +60,17 @@ class ProyectoController extends AbstractController
                     : 'Proyecto y presupuesto inicial creados correctamente.'
             );
 
-            return $this->redirectToRoute('app_proyecto_show', [
-                'id' => $resultado['proyecto']->getId(),
+            return $this->redirectToRoute($esNuevoPresupuesto ? 'app_documento_show' : 'app_proyecto_show', [
+                'id' => $esNuevoPresupuesto
+                    ? $resultado['presupuesto']->getId()
+                    : $resultado['proyecto']->getId(),
             ]);
         }
 
         return $this->render('proyecto/new.html.twig', [
             'proyecto' => $proyecto,
             'form' => $form->createView(),
+            'esNuevoPresupuesto' => $esNuevoPresupuesto,
         ]);
     }
 
@@ -417,7 +422,10 @@ class ProyectoController extends AbstractController
             $this->addFlash('warning', 'No se puede finalizar la obra hasta que el presupuesto inicial esté aceptado.');
 
             if ($request->request->get('volver') === 'panel') {
-                return $this->redirectToRoute('admin_pro');
+                return $this->redirectToRoute('admin_proyectos_pendientes');
+            }
+            if ($request->request->get('volver') === 'pendiente_detalle') {
+                return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
             }
 
             return $this->redirectToRoute('app_proyecto_show', ['id' => $proyecto->getId()]);
@@ -428,7 +436,10 @@ class ProyectoController extends AbstractController
         $this->addFlash('success', 'Obra marcada como finalizada. Los importes pendientes de cobro se mantienen.');
 
         if ($request->request->get('volver') === 'panel') {
-            return $this->redirectToRoute('admin_pro');
+            return $this->redirectToRoute('admin_proyectos_pendientes');
+        }
+        if ($request->request->get('volver') === 'pendiente_detalle') {
+            return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
         }
         return $this->redirectToRoute('app_proyecto_show', ['id' => $proyecto->getId()]);
     }
@@ -446,13 +457,20 @@ class ProyectoController extends AbstractController
             $factura = $service->emitir($proyecto);
             if ($request->request->get('volver') === 'panel') {
                 $this->addFlash('success', 'Factura final emitida.');
-                return $this->redirectToRoute('admin_pro');
+                return $this->redirectToRoute('admin_proyectos_pendientes');
+            }
+            if ($request->request->get('volver') === 'pendiente_detalle') {
+                $this->addFlash('success', 'Factura final emitida.');
+                return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
             }
             return $this->redirectToRoute('app_documento_show', ['id' => $factura->getId()]);
         } catch (\RuntimeException $e) {
             $this->addFlash('warning', $e->getMessage());
             if ($request->request->get('volver') === 'panel') {
-                return $this->redirectToRoute('admin_pro');
+                return $this->redirectToRoute('admin_proyectos_pendientes');
+            }
+            if ($request->request->get('volver') === 'pendiente_detalle') {
+                return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
             }
             return $this->redirectToRoute('app_proyecto_show', ['id' => $proyecto->getId()]);
         }

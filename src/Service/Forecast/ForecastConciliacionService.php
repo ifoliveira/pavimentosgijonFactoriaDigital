@@ -44,6 +44,12 @@ class ForecastConciliacionService
         $forecast->setEstadoFr('C');
         $forecast->setBanco($banco);
 
+        // En ventas/devoluciones TPV, Forecast y DocumentoCobro son dos vistas
+        // de la misma operación. La conciliación debe resolver ambas.
+        if ($forecast->getDocumentoCobro() !== null) {
+            $forecast->getDocumentoCobro()->setBanco($banco);
+        }
+
         $banco->setConciliado(true);
 
         /*

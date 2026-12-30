@@ -91,7 +91,13 @@ final class FacturaFinalService
             if (bccomp($factura->getTotal(), '0.00', 2) < 0) {
                 throw new \RuntimeException('Los anticipos superan el importe contratado. Revisa las rectificaciones antes de emitir la factura final.');
             }
-            $factura->setEstadoCobro(bccomp($factura->getTotal(), '0', 2) === 0 ? 'cobrado' : 'pendiente');
+            $totalCobrado = $this->calcularCobradoFinal($proyecto, $factura);
+            $factura->setTotalCobrado($totalCobrado);
+            $factura->setEstadoCobro(
+                bccomp($totalCobrado, $factura->getTotal(), 2) >= 0
+                    ? 'cobrado'
+                    : (bccomp($totalCobrado, '0', 2) > 0 ? 'parcial' : 'pendiente')
+            );
             $this->series->asignarNumeracion($factura);
             $proyecto->addDocumento($factura);
             $this->em->persist($factura);
@@ -140,6 +146,21 @@ final class FacturaFinalService
                 ->setOrigenLinea('factura_final')->setAfectaStock(false)->setStockMovido(false)
                 ->setPosicion($factura->getLineas()->count() + 1));
         }
+    }
+
+    private function calcularCobradoFinal(Proyecto $proyecto, Documento $factura): string
+    {
+        $total = '0.00';
+        foreach ($proyecto->getCobros() as $cobro) {
+            if ($cobro->getFacturaAnticipo() === null) {
+                $total = bcadd($total, $cobro->getImporteBruto(), 2);
+            }
+        }
+        foreach ($factura->getCobros() as $cobro) {
+            $total = bcadd($total, $cobro->getImporteBruto(), 2);
+        }
+
+        return $total;
     }
 
     private function copiarLinea(DocumentoLinea $origen): DocumentoLinea

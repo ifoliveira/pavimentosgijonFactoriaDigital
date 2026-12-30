@@ -47,6 +47,9 @@ class ProyectoCobroController extends AbstractController
                 ], 422);
             }
             $this->addFlash('warning', $e->getMessage());
+            if ($request->request->get('volver') === 'pendiente_detalle') {
+                return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
+            }
             return $this->redirectToRoute('app_proyecto_show', ['id' => $proyecto->getId()]);
         }
 
@@ -55,10 +58,15 @@ class ProyectoCobroController extends AbstractController
             return $this->json([
                 'success' => true,
                 'message' => 'Cobro registrado correctamente.',
-                'redirectUrl' => $this->generateUrl('proyecto_cobro_justificante', ['id' => $cobro->getId()]),
+                'redirectUrl' => $request->request->get('volver') === 'pendiente_detalle'
+                    ? $this->generateUrl('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()])
+                    : $this->generateUrl('proyecto_cobro_justificante', ['id' => $cobro->getId()]),
             ]);
         }
 
+        if ($request->request->get('volver') === 'pendiente_detalle') {
+            return $this->redirectToRoute('admin_proyecto_pendiente_show', ['id' => $proyecto->getId()]);
+        }
 
         return $this->redirectToRoute('proyecto_cobro_justificante', [
             'id' => $cobro->getId(),

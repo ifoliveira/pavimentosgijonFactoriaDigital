@@ -12,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
 use App\Repository\ClientesRepository;
-use App\Repository\ProyectoRepository;
 use App\Service\Documento\DocumentoCabeceraService;
 use App\Service\Documento\DocumentoAccionesService;
 use App\Repository\ProductosRepository;
@@ -23,6 +22,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use App\Entity\Documento;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\DocumentoLinea;
+use App\Service\Pdf\FacturaFinalResumenFiscal;
 use App\Service\Pdf\LocalImageDataUri;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -57,7 +57,6 @@ class DocumentoController extends AbstractController
         Request $request,
         DocumentoVerService $documentoVerService,
         ClientesRepository $clientesRepository,
-        ProyectoRepository $proyectoRepository,
         DocumentoAccionesService $documentoAccionesService,
         TipoManoObraRepository $tipoManoObraRepository,
         TextoManoObraRepository $textoManoObraRepository,
@@ -68,7 +67,6 @@ class DocumentoController extends AbstractController
     ): Response {
         $documento = $documentoVerService->obtenerPorId($id);
         $esComplementario = $this->esPresupuestoComplementario($documento, $documentoRepository);
-        $editarCabecera = $request->query->getBoolean('editarCabecera');
         $acciones = $documentoAccionesService->getAccionesDisponibles($documento);
         $seleccionadosManoObra = $this->construirSeleccionadosPorRelacion($documento);
         $textosManuales = $this->construirTextosManual($documento);
@@ -81,9 +79,7 @@ class DocumentoController extends AbstractController
             'acciones' => $acciones,
             'ivaFacturaEstado' => $ivaFacturaEstado,
             'estimacionMaterialesFactura' => $estimacionMaterialesFactura,
-            'editarCabecera' => $editarCabecera,
             'clientes' =>  $clientesRepository->findBy([], ['nombreCl' => 'ASC']),
-            'proyectos' => $editarCabecera ? $proyectoRepository->findBy([], ['nombre' => 'ASC']) : [],
             'tiposManoObra' => $tipoManoObraRepository->findAll(),
             'textosManoObra' => $this->agruparTextos($textoManoObraRepository->findByActivos()),
             'seleccionadosManoObra' => $seleccionadosManoObra,
@@ -219,10 +215,9 @@ class DocumentoController extends AbstractController
             $origenLinea = 'producto';
         }
 
-        $destinoFacturacion = $request->request->get(
-            'destinoFacturacion',
-            DocumentoLinea::DESTINO_PENDIENTE
-        );
+        // Los documentos creados desde este flujo son presupuestos de obra:
+        // todas sus lineas terminan en factura. Los tickets solo se crean en TPV.
+        $destinoFacturacion = DocumentoLinea::DESTINO_FACTURA_OBRA;
 
         try {
             $tipoIva = 21.0;
@@ -481,7 +476,7 @@ class DocumentoController extends AbstractController
         ]);
     }    
 
-    #[Route('/documento/linea/{id}/eliminar', name: 'app_documento_linea_eliminar', methods: ['POST'])]
+    #[Route('/linea/{id}/eliminar', name: 'app_documento_linea_eliminar', methods: ['POST'])]
     public function eliminarLinea(
         Request $request,
         DocumentoLinea $linea,
@@ -508,6 +503,7 @@ class DocumentoController extends AbstractController
         int $id,
         Request $request,
         DocumentoVerService $documentoVerService,
+        FacturaFinalResumenFiscal $resumenFiscal,
         LocalImageDataUri $pdfImages
     ): Response {
         $documento = $documentoVerService->obtenerPorId($id);
@@ -539,6 +535,7 @@ class DocumentoController extends AbstractController
             'ticket' => $documento,
             'iva' => $iva,
             'mostrarImportesLineas' => $mostrarImportesLineas,
+            'resumenFiscalFacturaFinal' => $resumenFiscal->construir($documento),
             // Keep the template variable, but pass image bytes instead of a file URI.
             'logoPath' => $pdfImages->convert('public/img/logo.png'),
         ]);

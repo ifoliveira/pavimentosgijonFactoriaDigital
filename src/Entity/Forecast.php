@@ -48,6 +48,11 @@ class Forecast
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?FacturaProveedor $facturaProveedor = null;
 
+    /** Cobro real que originó esta previsión (por ejemplo, una venta TPV con tarjeta). */
+    #[ORM\OneToOne(targetEntity: DocumentoCobro::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?DocumentoCobro $documentoCobro = null;
+
     public function __construct()
     {
         $this->estadoFr = 'P';
@@ -167,6 +172,17 @@ class Forecast
     public function setFacturaProveedor(?FacturaProveedor $facturaProveedor): self
     {
         $this->facturaProveedor = $facturaProveedor;
+        return $this;
+    }
+
+    public function getDocumentoCobro(): ?DocumentoCobro
+    {
+        return $this->documentoCobro;
+    }
+
+    public function setDocumentoCobro(?DocumentoCobro $documentoCobro): self
+    {
+        $this->documentoCobro = $documentoCobro;
         return $this;
     }
 }

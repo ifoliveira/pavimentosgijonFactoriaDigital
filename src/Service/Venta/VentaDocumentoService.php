@@ -182,6 +182,7 @@ class VentaDocumentoService
             $forecast->setOrigenFr('TPV');
             $forecast->setFijovarFr('V');
             $forecast->setEstadoFr('P');
+            $forecast->setDocumentoCobro($cobro);
             $em->persist($forecast);
         }
 

@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Panel de accesos{% endblock %}
+{% block cabecera %}Panel de accesos{% endblock %}
+
+{% block breadcrumb %}<li class="breadcrumb-item active">Inicio</li>{% endblock %}
+
+{% block stylesheets %}
+<style>
+.page-titles{display:none}
+.access-page{--ink:#17213a;--muted:#69738a;max-width:1180px;margin:0 auto;padding-bottom:2rem}
+.access-hero{position:relative;overflow:hidden;min-height:145px;padding:1.5rem 2rem;border-radius:20px;color:#fff;background:radial-gradient(circle at 88% 20%,rgba(255,255,255,.18) 0 7%,transparent 7.5%),radial-gradient(circle at 77% 88%,rgba(62,209,178,.24) 0 17%,transparent 17.5%),linear-gradient(125deg,#17213a 0%,#263a68 58%,#236c79 100%);box-shadow:0 14px 35px rgba(23,33,58,.18)}
+.access-hero:after{content:'';position:absolute;width:220px;height:220px;right:-70px;bottom:-135px;border:34px solid rgba(255,255,255,.08);border-radius:50%}
+.access-hero__content{position:relative;z-index:1;max-width:650px}.access-hero h1{font-size:clamp(1.55rem,3vw,2rem);letter-spacing:-.035em}.access-hero p{max-width:620px;color:rgba(255,255,255,.76);font-size:.95rem;line-height:1.45}
+.access-eyebrow{display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .65rem;margin-bottom:.7rem;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.1);font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.access-eyebrow:before{content:'';width:7px;height:7px;border-radius:50%;background:#61e0c1;box-shadow:0 0 0 5px rgba(97,224,193,.14)}
+.access-card{--accent:#2f80ed;--soft:#eaf3ff;position:relative;isolation:isolate;display:flex;height:100%;min-height:285px;overflow:hidden;border:1px solid rgba(23,33,58,.08);border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 12px 34px rgba(23,33,58,.08);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.access-card:before{content:'';position:absolute;z-index:-1;width:190px;height:190px;top:-105px;right:-70px;border-radius:50%;background:var(--soft);transition:transform .28s ease}
+.access-card:hover,.access-card:focus-visible{color:var(--ink);text-decoration:none;transform:translateY(-6px);border-color:var(--accent);box-shadow:0 22px 45px rgba(23,33,58,.15)}.access-card:hover:before{transform:scale(1.18)}.access-card:focus-visible{outline:3px solid var(--soft);outline-offset:4px}
+.access-card--budget{--accent:#129879;--soft:#e2f7f1}.access-card--pipeline{--accent:#2f80ed;--soft:#eaf3ff}.access-card--tickets{--accent:#e47a2e;--soft:#fff0e5}.access-card--projects{--accent:#7656c9;--soft:#f0ebff}.access-card--finished{--accent:#47715a;--soft:#e9f4ed}
+.access-card__body{display:flex;flex-direction:column;width:100%;padding:1.75rem}.access-card__top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem}
+.access-card__icon{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:19px;color:var(--accent);background:var(--soft);font-size:1.75rem;transform:rotate(-3deg)}.access-card__number{color:rgba(23,33,58,.18);font-size:.78rem;font-weight:800;letter-spacing:.13em}
+.access-card__title{margin-bottom:.65rem;font-size:1.35rem;font-weight:750;letter-spacing:-.025em}.access-card__copy{margin-bottom:1.6rem;color:var(--muted);line-height:1.6}.access-card__action{display:inline-flex;align-items:center;gap:.65rem;margin-top:auto;color:var(--accent);font-size:.86rem;font-weight:750;letter-spacing:.025em}
+.access-card__arrow{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;background:var(--accent);transition:transform .22s ease}.access-card:hover .access-card__arrow{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){.access-card,.access-card:before,.access-card__arrow{transition:none}}@media(max-width:575.98px){.access-hero{min-height:auto;border-radius:18px}.access-card{min-height:255px;border-radius:18px}}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="access-page">
+    <section class="access-hero mb-4" aria-labelledby="access-title">
+        <div class="access-hero__content">
+            <span class="access-eyebrow">Panel de trabajo</span>
+            <h1 id="access-title" class="mb-3">Todo empieza aquí.</h1>
+            <p class="mb-0">Crea un presupuesto nuevo o consulta la actividad de venta desde un espacio pensado para trabajar con rapidez.</p>
+        </div>
+    </section>
+    <div class="row g-4">
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ path('admin_proyectos_pendientes') }}" class="access-card access-card--projects">
+                <div class="access-card__body">
+                    <div class="access-card__top"><span class="access-card__icon"><i class="ti-clipboard" aria-hidden="true"></i></span><span class="access-card__number">01</span></div>
+                    <h3 class="access-card__title">Obras pendientes</h3>
+                    <p class="access-card__copy">Consulta las obras activas que todavía requieren seguimiento o alguna actuación.</p>
+                    <span class="access-card__action">Ver obras <span class="access-card__arrow"><i class="ti-arrow-right" aria-hidden="true"></i></span></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ path('admin_dashboard_presupuestos') }}" class="access-card access-card--pipeline">
+                <div class="access-card__body">
+                    <div class="access-card__top"><span class="access-card__icon"><i class="ti-clipboard" aria-hidden="true"></i></span><span class="access-card__number">02</span></div>
+                    <h3 class="access-card__title">Presupuestos en curso</h3>
+                    <p class="access-card__copy">Gestiona las oportunidades que siguen dentro del proceso de venta.</p>
+                    <span class="access-card__action">Abrir seguimiento <span class="access-card__arrow"><i class="ti-arrow-right" aria-hidden="true"></i></span></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ path('app_presupuesto_new') }}" class="access-card access-card--budget">
+                <div class="access-card__body">
+                    <div class="access-card__top"><span class="access-card__icon"><i class="ti-file" aria-hidden="true"></i></span><span class="access-card__number">03</span></div>
+                    <h3 class="access-card__title">Nuevo presupuesto</h3>
+                    <p class="access-card__copy">Crea el proyecto, asocia un cliente si lo deseas y empieza a preparar su primer presupuesto.</p>
+                    <span class="access-card__action">Empezar presupuesto <span class="access-card__arrow"><i class="ti-arrow-right" aria-hidden="true"></i></span></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ path('admin_dashboard_tickets') }}" class="access-card access-card--tickets">
+                <div class="access-card__body">
+                    <div class="access-card__top"><span class="access-card__icon"><i class="ti-receipt" aria-hidden="true"></i></span><span class="access-card__number">04</span></div>
+                    <h3 class="access-card__title">Actividad de tickets</h3>
+                    <p class="access-card__copy">Consulta las ventas, revisa sus importes y accede a los informes de tickets del negocio.</p>
+                    <span class="access-card__action">Consultar actividad <span class="access-card__arrow"><i class="ti-arrow-right" aria-hidden="true"></i></span></span>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <a href="{{ path('admin_obras_finalizadas') }}" class="access-card access-card--finished">
+                <div class="access-card__body">
+                    <div class="access-card__top"><span class="access-card__icon"><i class="ti-check-box" aria-hidden="true"></i></span><span class="access-card__number">05</span></div>
+                    <h3 class="access-card__title">Obras finalizadas</h3>
+                    <p class="access-card__copy">Consulta el histórico de obras terminadas e imprime sus facturas.</p>
+                    <span class="access-card__action">Ver obras finalizadas <span class="access-card__arrow"><i class="ti-arrow-right" aria-hidden="true"></i></span></span>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

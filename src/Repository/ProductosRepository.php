@@ -107,7 +107,31 @@ class ProductosRepository extends ServiceEntityRepository
             ->setMaxResults(20)
             ->getQuery()
             ->getArrayResult();
-    }   
+    }
+
+    /**
+     * Productos para la limpieza manual del catálogo desde admin/stock.
+     * No se limita a activos: también permite localizar los ya obsoletos.
+     *
+     * @return Productos[]
+     */
+    public function buscarParaLimpiezaCatalogo(string $q): array
+    {
+        $q = trim($q);
+
+        if (mb_strlen($q) < 2) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('p')
+            ->where('p.descripcion_Pd LIKE :q')
+            ->setParameter('q', '%' . $q . '%')
+            ->orderBy('p.obsoleto', 'ASC')
+            ->addOrderBy('p.descripcion_Pd', 'ASC')
+            ->addOrderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 
     /**
      * @return Productos[]

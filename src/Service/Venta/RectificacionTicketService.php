@@ -155,6 +155,7 @@ class RectificacionTicketService
                 $forecast->setImporteFr((float) $rectificativa->getTotal());
                 $forecast->setOrigenFr('TPV');
                 $forecast->setEstadoFr('P');
+                $forecast->setDocumentoCobro($cobro);
                 $em->persist($forecast);
             }
             $em->persist($rectificativa);

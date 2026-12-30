@@ -46,6 +46,7 @@ class StockMovimientoRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->select('
                 COALESCE(p.id, 0) AS productoId,
+                p.descripcion_Pd AS productoNombre,
                 m.descripcionProducto AS descripcion,
                 m.referenciaProveedor AS referenciaProveedor,
                 fp.id AS facturaProveedorId,
@@ -69,7 +70,7 @@ class StockMovimientoRepository extends ServiceEntityRepository
             ->leftJoin('m.facturaProveedorLineaAsignacion', 'a')
             ->leftJoin('a.linea', 'l')
             ->leftJoin('l.facturaProveedor', 'fp')
-            ->groupBy('productoId, m.descripcionProducto, m.referenciaProveedor, fp.id')
+            ->groupBy('productoId, p.descripcion_Pd, m.descripcionProducto, m.referenciaProveedor, fp.id')
             ->having('cantidadStock <> 0')
             ->setParameter('entradas', [
                 StockMovimiento::TIPO_ENTRADA_FACTURA,
@@ -118,6 +119,56 @@ class StockMovimientoRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }    
+
+    /**
+     * Devuelve los movimientos que forman exactamente una fila del resumen de stock.
+     * Se usa para las acciones masivas de la pantalla de stock, manteniendo el
+     * criterio de agrupación de findResumenStock.
+     *
+     * @return StockMovimiento[]
+     */
+    public function findMovimientosDeGrupoStock(
+        string $descripcion,
+        ?string $referenciaProveedor,
+        ?int $facturaProveedorId,
+        ?int $productoId
+    ): array {
+        $qb = $this->createQueryBuilder('m')
+            ->leftJoin('m.facturaProveedorLineaAsignacion', 'a')
+            ->leftJoin('a.linea', 'l')
+            ->leftJoin('l.facturaProveedor', 'fp')
+            ->where('m.descripcionProducto = :descripcion')
+            ->setParameter('descripcion', $descripcion);
+
+        if ($referenciaProveedor !== null && $referenciaProveedor !== '') {
+            $qb
+                ->andWhere('m.referenciaProveedor = :referenciaProveedor')
+                ->setParameter('referenciaProveedor', $referenciaProveedor);
+        } else {
+            $qb->andWhere('m.referenciaProveedor IS NULL');
+        }
+
+        if ($facturaProveedorId !== null) {
+            $qb
+                ->andWhere('fp.id = :facturaProveedorId')
+                ->setParameter('facturaProveedorId', $facturaProveedorId);
+        } else {
+            $qb->andWhere('fp.id IS NULL');
+        }
+
+        if ($productoId !== null) {
+            $qb
+                ->andWhere('IDENTITY(m.producto) = :productoId')
+                ->setParameter('productoId', $productoId);
+        } else {
+            $qb->andWhere('m.producto IS NULL');
+        }
+
+        return $qb
+            ->orderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 
     public function getStockFisicoPorProducto(Productos $producto): float
     {

@@ -203,6 +203,9 @@ class ForecastRepository extends ServiceEntityRepository
                 'score' =>
                     min($score, 100),
 
+                'documentoCobroId' =>
+                    $pago->getDocumentoCobro()?->getId(),
+
                 'motivo' =>
                     implode(' · ', $motivos),
             ];

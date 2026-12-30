@@ -1,36 +1,48 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nuevo proyecto{% endblock %}
+{% block title %}{{ esNuevoPresupuesto ? 'Nuevo presupuesto' : 'Nuevo proyecto' }}{% endblock %}
 
 {% form_theme form with ['bootstrap_4_layout.html.twig'] only %}
 
 {% block cabecera %}Proyectos{% endblock %}
 {% block breadcrumb %}
     <li class="breadcrumb-item"><a href="{{ path('app_proyecto_index') }}">Proyectos</a></li>
-    <li class="breadcrumb-item active">Nuevo proyecto</li>
+    <li class="breadcrumb-item active">{{ esNuevoPresupuesto ? 'Nuevo presupuesto' : 'Nuevo proyecto' }}</li>
 {% endblock %}
 
 {% block stylesheets %}
     <style>
-        .proyecto-page { max-width: 1100px; }
-        .proyecto-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+        .page-titles { display: none; }
+        .proyecto-page { --proyecto-ink:#17213a; --proyecto-muted:#69738a; width: 100%; max-width: 1440px; }
+        .proyecto-header { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1.5rem; padding:1.55rem 1.8rem; border-radius:20px; color:#fff; background:linear-gradient(125deg,#17213a 0%,#263a68 58%,#236c79 100%); box-shadow:0 16px 35px rgba(23,33,58,.16); }
+        .proyecto-header:after { content:''; position:absolute; z-index:-1; width:190px; height:190px; right:-60px; bottom:-125px; border:30px solid rgba(255,255,255,.08); border-radius:50%; }
+        .proyecto-header h1 { color:#fff; font-size:clamp(1.55rem,3vw,2.1rem); letter-spacing:-.03em; }
+        .proyecto-header p { color:rgba(255,255,255,.72)!important; }
+        .proyecto-header__eyebrow { display:inline-flex; align-items:center; gap:.45rem; margin-bottom:.6rem; color:rgba(255,255,255,.72); font-size:.72rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+        .proyecto-header__eyebrow:before { content:''; width:7px; height:7px; border-radius:50%; background:#61e0c1; box-shadow:0 0 0 5px rgba(97,224,193,.14); }
+        .proyecto-back { flex:0 0 auto; display:inline-flex; align-items:center; gap:.45rem; padding:.55rem .8rem; border:1px solid rgba(255,255,255,.2); border-radius:10px; color:#fff; background:rgba(255,255,255,.08); font-size:.82rem; }
+        .proyecto-back:hover { color:#fff; background:rgba(255,255,255,.15); text-decoration:none; }
+        .proyecto-card { overflow:hidden; border:1px solid rgba(23,33,58,.08)!important; border-radius:20px; box-shadow:0 10px 30px rgba(23,33,58,.07)!important; }
         .proyecto-form { padding: clamp(1.25rem, 3vw, 2rem); }
-        .proyecto-form .form-label { display: block; margin-bottom: .5rem; font-weight: 600; }
+        .proyecto-form .form-label { display:block; margin-bottom:.5rem; color:var(--proyecto-ink); font-weight:700; }
         .proyecto-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; }
         .proyecto-grid > div { min-width: 0; }
         .proyecto-full { grid-column: 1 / -1; }
         .proyecto-cliente { display: flex; align-items: flex-start; gap: .75rem; }
         .proyecto-cliente-field { flex: 1; min-width: 0; }
         .proyecto-form .form-control, .proyecto-form .form-select {
-            width: 100%; min-width: 0; height: 42px; border-radius: .375rem;
+            width:100%; min-width:0; height:44px; border:1px solid #dfe4eb; border-radius:11px; background:#fbfcfd; transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease;
         }
+        .proyecto-form .form-control:focus, .proyecto-form .form-select:focus { border-color:#4d929b; background:#fff; box-shadow:0 0 0 3px rgba(35,108,121,.1); }
         .proyecto-form textarea.form-control { height: auto; min-height: 140px; resize: vertical; }
-        .proyecto-form .btn { min-height: 42px; white-space: nowrap; }
-        .proyecto-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 1.5rem; }
+        .proyecto-form .btn { min-height:42px; border-radius:10px; white-space:nowrap; }
+        .proyecto-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
         .proyecto-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid #e9ecef; }
+        .proyecto-actions .btn-primary { border-color:#236c79; background:#236c79; box-shadow:0 8px 18px rgba(35,108,121,.18); }
+        .proyecto-note { padding:1rem 1.1rem; border:1px solid #dce9ea!important; border-radius:13px; color:#425466; background:#f3f8f8!important; }
         @media (max-width: 767.98px) {
             .proyecto-grid { grid-template-columns: minmax(0, 1fr); }
-            .proyecto-header { align-items: flex-start; }
+            .proyecto-header { align-items:flex-start; padding:1.3rem; border-radius:16px; }
         }
         @media (max-width: 479.98px) {
             .proyecto-cliente { flex-direction: column; align-items: stretch; }
@@ -41,25 +53,32 @@
 {% endblock %}
 
 {% block body %}
-<div class="container py-4 proyecto-page">
-    <div class="proyecto-header mb-4">
+<div class="container-fluid px-0 py-4 proyecto-page">
+    <header class="proyecto-header mb-4">
         <div>
-            <h1 class="h3 mb-1">Nuevo proyecto</h1>
-            <p class="text-muted mb-0">Crea la obra y luego podrás añadir presupuestos, factura y cobros.</p>
+            <span class="proyecto-header__eyebrow">{{ esNuevoPresupuesto ? 'Nueva oportunidad' : 'Nueva obra' }}</span>
+            <h1 class="h3 mb-1">{{ esNuevoPresupuesto ? 'Nuevo presupuesto' : 'Nuevo proyecto' }}</h1>
+            <p class="text-muted mb-0">
+                {% if esNuevoPresupuesto %}
+                    Crea el proyecto y su primer presupuesto; al guardar accederás directamente al presupuesto.
+                {% else %}
+                    Crea la obra y luego podrás añadir presupuestos, factura y cobros.
+                {% endif %}
+            </p>
         </div>
-        <a href="{{ path('app_proyecto_index') }}" class="btn btn-outline-secondary">Volver</a>
-    </div>
+        <a href="{{ path('admin_pro') }}" class="proyecto-back"><i class="ti-arrow-left"></i> Volver al inicio</a>
+    </header>
 
-    <div class="card shadow-sm border-0">
+    <div class="card proyecto-card">
         <div class="card-body proyecto-form">
             {{ form_start(form) }}
             {{ form_errors(form) }}
-            <div class="alert alert-light border mb-4" role="note">
+            <div class="alert proyecto-note mb-4" role="note">
                 <strong>Cómo identificar esta obra:</strong> selecciona un cliente. Si todavía no lo tienes,
                 escribe un nombre descriptivo del proyecto; por ejemplo, la dirección o el trabajo pendiente.
             </div>
             <div class="proyecto-grid">
-                <div class="proyecto-full">
+                <div>
                     <label for="{{ form.cliente.vars.id }}" class="form-label">Cliente</label>
                     <div class="proyecto-cliente">
                         <div class="proyecto-cliente-field">
@@ -76,6 +95,12 @@
                     </div>
                 </div>
                 <div>
+                    <label for="{{ form.tipoObra.vars.id }}" class="form-label">Tipo de obra</label>
+                    {{ form_widget(form.tipoObra) }}
+                    {{ form_help(form.tipoObra) }}
+                    {{ form_errors(form.tipoObra) }}
+                </div>
+                <div>
                     <label for="{{ form.nombre.vars.id }}" class="form-label">
                         Descripción del proyecto <span id="proyecto-nombre-obligatorio" class="text-danger">*</span>
                     </label>
@@ -85,13 +110,7 @@
                     </small>
                     {{ form_errors(form.nombre) }}
                 </div>
-                <div>
-                    <label for="{{ form.tipoObra.vars.id }}" class="form-label">Tipo de obra</label>
-                    {{ form_widget(form.tipoObra) }}
-                    {{ form_help(form.tipoObra) }}
-                    {{ form_errors(form.tipoObra) }}
-                </div>
-                <div class="proyecto-full proyecto-dates">
+                <div class="proyecto-dates">
                     <div>
                         <label for="{{ form.fechaInicio.vars.id }}" class="form-label">Fecha de inicio *</label>
                         {{ form_widget(form.fechaInicio) }}
@@ -111,7 +130,7 @@
             </div>
             <div class="proyecto-actions">
                 <a href="{{ path('app_proyecto_index') }}" class="btn btn-light">Cancelar</a>
-                <button type="submit" class="btn btn-primary">Guardar proyecto</button>
+                <button type="submit" class="btn btn-primary">{{ esNuevoPresupuesto ? 'Crear y abrir presupuesto' : 'Guardar proyecto' }}</button>
             </div>
             {{ form_end(form) }}
         </div>

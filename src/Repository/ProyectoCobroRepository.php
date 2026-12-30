@@ -58,6 +58,32 @@ class ProyectoCobroRepository extends ServiceEntityRepository
         return $resultado;
     }
 
+    /** @return ProyectoCobro[] */
+    public function findPendientesConciliacion(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.proyecto', 'p')->addSelect('p')
+            ->leftJoin('p.cliente', 'cliente')->addSelect('cliente')
+            ->andWhere('c.banco IS NULL')
+            ->andWhere('LOWER(c.metodo) != :efectivo')
+            ->setParameter('efectivo', 'efectivo')
+            ->orderBy('c.fecha', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countPendientesConciliacion(): int
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->andWhere('c.banco IS NULL')
+            ->andWhere('LOWER(c.metodo) != :efectivo')
+            ->setParameter('efectivo', 'efectivo')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function findCandidatosParaBanco(
         Banco $banco,
         int $limite = 10

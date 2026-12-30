@@ -179,7 +179,9 @@ class DocumentoLineaService
             $documento->addLinea($linea);
         }        
 
-        if (!$destinoFacturacion) {
+        if ($documento->getTipoDocumento() === 'presupuesto') {
+            $destinoFacturacion = DocumentoLinea::DESTINO_FACTURA_OBRA;
+        } elseif (!$destinoFacturacion) {
             $destinoFacturacion = $this->resolverDestinoFacturacionPorDefecto($tipo);
         }
 
@@ -664,8 +666,7 @@ class DocumentoLineaService
     private function resolverDestinoFacturacionPorDefecto(string $tipo): string
     {
         return match ($tipo) {
-            'producto' => DocumentoLinea::DESTINO_TICKET_TIENDA,
-            'servicio', 'mano_obra', 'descuento' => DocumentoLinea::DESTINO_FACTURA_OBRA,
+            'producto', 'servicio', 'mano_obra', 'descuento' => DocumentoLinea::DESTINO_FACTURA_OBRA,
             'comentario' => DocumentoLinea::DESTINO_NO_FACTURABLE,
             default => DocumentoLinea::DESTINO_PENDIENTE,
         };

@@ -4,8 +4,6 @@ namespace App\Entity;
 
 use App\Repository\FacturaProveedorLineaAsignacionRepository;
 use Doctrine\ORM\Mapping as ORM;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 
 /**
  * ENTIDAD FACTURA PROVEEDOR LINEA ASIGNACION
@@ -100,11 +98,6 @@ class FacturaProveedorLineaAsignacion
      */
     #[ORM\Column(length: 50)]
     private string $estado = 'pendiente';
-
-    public function __construct()
-    {
-        $this->asignaciones = new ArrayCollection();
-    }
 
     // -------------------------------------------------------------------------
     // GETTERS / SETTERS

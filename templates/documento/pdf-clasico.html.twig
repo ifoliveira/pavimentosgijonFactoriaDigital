@@ -87,6 +87,14 @@
                 font-size: 14px;
                 font-weight: bold;
                 color: #111;
+                margin-bottom: 1px;
+            }
+
+            .empresa-titular {
+                font-size: 8px;
+                font-weight: normal;
+                color: #777;
+                line-height: 1.25;
                 margin-bottom: 4px;
             }
 
@@ -238,6 +246,10 @@
 
             .lineas-table thead th.text-right {
                 text-align: right;
+            }
+
+            .lineas-table thead th.encabezado-importe {
+                text-align: center;
             }
 
             .lineas-table tbody td {
@@ -513,6 +525,7 @@
                 </td>
                 <td class="header-empresa-cell">
                     <div class="empresa-nombre">Pavimentos Gijón</div>
+                    <div class="empresa-titular">Alejandra Lucía Gancedo Muñoz</div>
                     <div class="empresa-dato">
                         Av. Schultz nº 28 Bajo · Gijón<br>
                         NIF: 53543499M<br>
@@ -611,9 +624,13 @@
                     <th>Descripción</th>
                     <th class="text-right" style="width:45px;">Cant.</th>
                     {% if mostrarImportesLineas %}
-                        <th class="text-right" style="width:55px;">Precio</th>
+                        <th class="text-right{{ documento.tipoDocumento == 'factura' ? ' encabezado-importe' : '' }}" style="width:{{ documento.tipoDocumento == 'factura' ? '82px' : '55px' }};">
+                            {{ documento.tipoDocumento == 'factura' ? 'Precio unit. sin IVA' : 'Precio' }}
+                        </th>
                         <th class="text-right" style="width:45px;">Dto.</th>
-                        <th class="text-right" style="width:65px;">Subtotal</th>
+                        <th class="text-right{{ documento.tipoDocumento == 'factura' ? ' encabezado-importe' : '' }}" style="width:{{ documento.tipoDocumento == 'factura' ? '80px' : '65px' }};">
+                            {{ documento.tipoDocumento == 'factura' ? 'Importe sin IVA' : 'Subtotal' }}
+                        </th>
                     {% endif %}
                 </tr>
             </thead>
@@ -657,7 +674,12 @@
     </div>
 
     {% if resumenObra %}
-        {% include 'documento/_pdf_resumen_economico_fiscal.html.twig' with {documento: documento, resumenObra: resumenObra, iva: iva} only %}
+        {% include 'documento/_pdf_resumen_economico_fiscal.html.twig' with {
+            documento: documento,
+            resumenObra: resumenObra,
+            resumenFiscal: resumenFiscalFacturaFinal|default(null),
+            iva: iva
+        } only %}
     {% else %}
     {# ── TOTALES ── #}
     <div class="totales-section">
@@ -827,8 +849,7 @@
                         Los precios incluyen IVA al tipo vigente indicado.
                     {% elseif documento.tipoDocumento == 'factura' %}
                         Este documento tiene carácter de factura.<br>
-                        El importe pendiente, en caso de existir, corresponde al saldo no abonado a la fecha de emisión de este documento.<br>
-                        Los importes incluyen IVA al tipo vigente indicado.
+                        El importe pendiente, en caso de existir, corresponde al saldo no abonado a la fecha de emisión de este documento.
                     {% else %}
                         Documento emitido por Pavimentos Gijón.<br>
                         Los importes incluyen IVA al tipo vigente indicado.

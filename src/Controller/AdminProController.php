@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Detallecesta;
+use App\Entity\Proyecto;
 use App\Service\CestasService;
 use App\Repository\ProyectoRepository;
 use App\Service\Dashboard\DashboardProyectoService;
@@ -43,12 +44,147 @@ class AdminProController extends AbstractController
 
 
     #[Route('/', name: 'admin_pro')]
-    public function index(
+    public function index(): Response
+    {
+        return $this->render('admin_pro/dashboard_accesos.html.twig');
+    }
+
+    #[Route('/dashboard/presupuestos', name: 'admin_dashboard_presupuestos', methods: ['GET'])]
+    public function dashboardPresupuestos(Request $request, DocumentoRepository $documentoRepository): Response
+    {
+        $busqueda = trim($request->query->getString('q'));
+
+        return $this->render('admin_pro/dashboard_presupuestos.html.twig', [
+            'resumen' => $documentoRepository->getResumenPresupuestosComerciales(),
+            'presupuestos' => $documentoRepository->findPresupuestosComerciales($busqueda),
+            'busqueda' => $busqueda,
+        ]);
+    }
+
+    #[Route('/dashboard/tickets', name: 'admin_dashboard_tickets', methods: ['GET'])]
+    public function dashboardTickets(DocumentoRepository $documentoRepository): Response
+    {
+        $ahora = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $inicioDia = $ahora->setTime(0, 0);
+        $inicioMes = $inicioDia->modify('first day of this month');
+        $inicioAnio = $inicioDia->setDate((int) $ahora->format('Y'), 1, 1);
+
+        return $this->render('admin_pro/dashboard_tickets.html.twig', [
+            'resumenHoy' => $documentoRepository->getResumenTicketsPorPeriodo($inicioDia, $inicioDia->modify('+1 day')),
+            'resumenMes' => $documentoRepository->getResumenTicketsPorPeriodo($inicioMes, $inicioMes->modify('+1 month')),
+            'resumenAnio' => $documentoRepository->getResumenTicketsPorPeriodo($inicioAnio, $inicioAnio->modify('+1 year')),
+            'ticketsRecientes' => $documentoRepository->findTicketsRecientes(10),
+            'fechaActual' => $ahora,
+        ]);
+    }
+
+    #[Route('/proyectos-pendientes', name: 'admin_proyectos_pendientes', methods: ['GET'])]
+    public function proyectosPendientes(
         DashboardProyectoService $dashboardProyectoService
     ): Response {
         return $this->render('admin_pro/dashboard.html.twig', [
-            'proyectosDashboard' =>
-                $dashboardProyectoService->getProyectosOperativos(),
+            'proyectosDashboard' => $dashboardProyectoService->getProyectosOperativos(),
+        ]);
+    }
+
+    #[Route('/proyectos-pendientes/{id<\d+>}', name: 'admin_proyecto_pendiente_show', methods: ['GET'])]
+    public function proyectoPendiente(
+        Proyecto $proyecto,
+        DocumentoRepository $documentoRepository
+    ): Response {
+        $presupuesto = $documentoRepository->findPresupuestoInicialDeProyecto($proyecto);
+        $facturaFinal = $documentoRepository->findFacturaCompletaDeProyecto($proyecto);
+        $cliente = $proyecto->getCliente();
+
+        return $this->render('admin_pro/proyecto_pendiente_show.html.twig', [
+            'proyecto' => $proyecto,
+            'presupuesto' => $presupuesto,
+            'facturaFinal' => $facturaFinal,
+            'puedeFinalizarObra' => $presupuesto !== null
+                && in_array($presupuesto->getEstadoComercial(), ['aceptado', 'convertido'], true),
+            'puedeEmitirFacturaFinal' => $facturaFinal === null
+                && count($documentoRepository->findPresupuestosAceptadosDeProyecto($proyecto)) > 0,
+            'clienteNombre' => $cliente?->getNombreCl() ?? 'Sin cliente',
+            'clienteTelefono' => $cliente?->getTelefono1Cl(),
+            'direccion' => $cliente?->getDireccionCl() ?? '',
+            'total' => (float) $proyecto->getTotalOperacion(),
+            'cobrado' => (float) $proyecto->getTotalCobrado(),
+            'pendiente' => (float) $proyecto->getPendienteCobro(),
+        ]);
+    }
+
+    #[Route('/obras-finalizadas', name: 'admin_obras_finalizadas', methods: ['GET'])]
+    public function obrasFinalizadas(
+        Request $request,
+        ProyectoRepository $proyectoRepository
+    ): Response
+    {
+        $busqueda = trim($request->query->getString('q'));
+        $pagina = max(1, $request->query->getInt('pagina', 1));
+        $porPagina = 12;
+        $obras = [];
+
+        foreach ($proyectoRepository->findTodosProyectosDashboard() as $proyecto) {
+            if (!$proyecto->isObraFinalizada()) {
+                continue;
+            }
+
+            $facturas = [];
+            foreach ($proyecto->getDocumentos() as $documento) {
+                if ($documento->getTipoDocumento() === 'factura') {
+                    $facturas[] = $documento;
+                }
+            }
+
+            $cliente = $proyecto->getCliente();
+            $obras[] = [
+                'proyecto' => $proyecto,
+                'facturas' => $facturas,
+                'clienteNombre' => $cliente
+                    ? trim($cliente->getNombreCl().' '.$cliente->getApellidosCl())
+                    : 'Sin cliente',
+                'direccion' => $cliente?->getDireccionCl() ?? '',
+                'total' => (float) $proyecto->getTotalOperacion(),
+                'cobrado' => (float) $proyecto->getTotalCobrado(),
+            ];
+        }
+
+        usort($obras, static fn (array $a, array $b): int =>
+            ($b['proyecto']->getFechaFinReal()?->getTimestamp() ?? 0)
+            <=> ($a['proyecto']->getFechaFinReal()?->getTimestamp() ?? 0)
+        );
+
+        if ($busqueda !== '') {
+            $termino = mb_strtolower($busqueda);
+            $obras = array_values(array_filter($obras, static function (array $item) use ($termino): bool {
+                $proyecto = $item['proyecto'];
+                $campos = [
+                    (string) $proyecto->getId(),
+                    (string) $proyecto->getNombre(),
+                    (string) $item['clienteNombre'],
+                    (string) $item['direccion'],
+                ];
+
+                foreach ($item['facturas'] as $factura) {
+                    $campos[] = (string) $factura->getId();
+                    $campos[] = (string) $factura->getNumeroFormateado();
+                }
+
+                return str_contains(mb_strtolower(implode(' ', $campos)), $termino);
+            }));
+        }
+
+        $totalObras = count($obras);
+        $totalPaginas = max(1, (int) ceil($totalObras / $porPagina));
+        $pagina = min($pagina, $totalPaginas);
+        $obras = array_slice($obras, ($pagina - 1) * $porPagina, $porPagina);
+
+        return $this->render('admin_pro/obras_finalizadas.html.twig', [
+            'obras' => $obras,
+            'busqueda' => $busqueda,
+            'pagina' => $pagina,
+            'totalPaginas' => $totalPaginas,
+            'totalObras' => $totalObras,
         ]);
     }
 

@@ -1,15 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Proyectos pendientes{% endblock %}
-{% block cabecera %}Proyectos pendientes{% endblock %}
+{% block title %}Obras pendientes{% endblock %}
+{% block cabecera %}Obras pendientes{% endblock %}
 
 {% block breadcrumb %}
-    <li class="breadcrumb-item active">Proyectos pendientes</li>
+    <li class="breadcrumb-item active">Obras pendientes</li>
 {% endblock %}
 
 {% block body %}
 
-    <p class="text-muted">{{ proyectosDashboard|length }} proyectos · Los presupuestos pendientes de aceptar se gestionan desde su propia bandeja.</p>
+    <p class="text-muted">{{ proyectosDashboard|length }} obras pendientes · Los presupuestos pendientes de aceptar se gestionan desde su propia bandeja.</p>
     <div class="row">
 
         {% for item in proyectosDashboard %}
@@ -61,6 +61,14 @@
                                         data-url="{{ path('app_proyecto_presupuesto_resumen', {id: proyecto.id}) }}">
                                     <i class="ti ti-file-text me-1"></i>Presupuesto
                                 </button>
+                            {% endif %}
+                            {% if item.puedeFinalizarObra %}
+                                <form method="post" action="{{ path('app_proyecto_crear_presupuesto_complementario', {id: proyecto.id}) }}"
+                                      onsubmit="return confirm('¿Crear un nuevo presupuesto complementario para este proyecto?');">
+                                    <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">
+                                        <i class="ti ti-files me-1"></i>Complementario
+                                    </button>
+                                </form>
                             {% endif %}
                             {% if proyecto.cobros|length > 0 %}
                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none btnJustificantes"
@@ -125,7 +133,7 @@
 
                             <a
                                 href="{{ path(
-                                    'app_proyecto_show',
+                                    'admin_proyecto_pendiente_show',
                                     {
                                         id: proyecto.id
                                     }
@@ -161,7 +169,7 @@
                         ></i>
 
                         <h4 class="mt-3">
-                            No hay proyectos pendientes
+                            No hay obras pendientes
                         </h4>
 
                         <p class="text-muted mb-0">
@@ -426,6 +434,8 @@
 
                 <form method="post"
                     id="formNuevoCobroProyecto">
+
+                    <input type="hidden" name="volver" value="pendiente_detalle">
 
                     <div class="modal-header">
 

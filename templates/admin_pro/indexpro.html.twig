@@ -114,60 +114,27 @@
                                 </li>
                             </ul>
                         </div>
-                        <p class="small text-muted">Gasto acumulado diario desde {{ resumenAnual.fechaCorte|date('d/m/Y') }}: vencimientos pendientes, facturas sin vencimiento completo y bolsa prevista. Los saldos de referencia son los disponibles hoy. Las curvas suavizan la presentación; los cruces se calculan con el total al cierre de cada día.</p>
+                        <p class="small text-muted">Gasto acumulado diario desde {{ resumenAnual.fechaCorte|date('d/m/Y') }}: vencimientos pendientes. Los saldos de referencia son los disponibles hoy. Las curvas suavizan la presentación; los cruces se calculan con el total al cierre de cada día.</p>
                         <div id="cruces-gasto" class="d-flex flex-wrap gap-3 small mb-3"></div>
                         <div id="Website-Visit" class="position-relative mt-4" style="height:400px; width:100%"></div>
                     </div>
                 </div>
             </div>
 
-            {% set bolsa = resumenAnual.bolsa %}
             <div class="card mt-4">
                 <div class="card-body">
                     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
                         <div>
                             <h4 class="card-title mb-1">Previsión de pagos de {{ resumenAnual.anio }}</h4>
-                            <p class="text-muted mb-0">Vencimientos registrados y compras previstas que todavía no han llegado en factura.</p>
+                            <p class="text-muted mb-0">Vencimientos y movimientos de tesorería registrados.</p>
                         </div>
-                        <a class="btn btn-outline-primary" href="{{ path('admin_bolsa_gastos') }}">Configurar bolsa de gastos</a>
                     </div>
-                    {% if not bolsa.activo %}
-                        <div class="alert alert-info">
-                            {% if bolsa.configuracion.fechaInicio %}
-                                La bolsa empezará a contar el {{ bolsa.configuracion.fechaInicio|date('d/m/Y') }}. Hasta entonces se muestran los vencimientos registrados.
-                            {% else %}
-                                La bolsa de gastos está sin activar. Elige la fecha de inicio en su configuración. Por ahora se muestran los vencimientos registrados.
-                            {% endif %}
-                        </div>
-                    {% endif %}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-muted">Vencimientos pendientes</div><div class="h4 mb-0 text-danger">{{ resumenAnual.pagosForecast|number_format(2, ',', '.') }} €</div><small class="text-muted">Pagos registrados hasta fin de año</small></div></div>
-                        <div class="col-md-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-muted">Facturas sin vencimiento completo</div><div class="h4 mb-0 text-danger">{{ resumenAnual.pagosSinVencimiento|number_format(2, ',', '.') }} €</div><small class="text-muted">Importe recibido, fecha de pago estimada</small></div></div>
-                        <div class="col-md-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-muted">Pendiente de recibir en facturas</div><div class="h4 mb-0 text-warning">{{ resumenAnual.bolsaConIva|number_format(2, ',', '.') }} €</div><small class="text-muted">Bolsa prevista hasta fin de año, IVA estimado incluido</small></div></div>
-                        <div class="col-md-6 col-xl-3"><div class="border border-primary rounded p-3 h-100"><div class="small text-muted">Total previsto de pagos</div><div class="h4 mb-0">{{ resumenAnual.salidasPendientesEstimadas|number_format(2, ',', '.') }} €</div><small class="text-muted">Vencimientos + facturas sin fecha + bolsa pendiente</small></div></div>
+                        <div class="col-md-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-muted">Cobros previstos de proyectos</div><div class="h4 mb-0 text-success">{{ resumenAnual.cobrosProyectoEstimados|number_format(2, ',', '.') }} €</div><small class="text-muted">Cobros pendientes estimados</small></div></div>
+                        <div class="col-md-6 col-xl-3"><div class="border rounded p-3 h-100"><div class="small text-muted">Pagos previstos</div><div class="h4 mb-0 text-danger">{{ resumenAnual.salidasPendientesEstimadas|number_format(2, ',', '.') }} €</div><small class="text-muted">Solo vencimientos registrados</small></div></div>
+                        <div class="col-md-6 col-xl-3"><div class="border border-primary rounded p-3 h-100"><div class="small text-muted">Saldo proyectado</div><div class="h4 mb-0">{{ resumenAnual.saldoProyectadoFinAnio|number_format(2, ',', '.') }} €</div><small class="text-muted">Al cierre del ejercicio</small></div></div>
                     </div>
-                    {% if bolsa.activo %}
-                        <p class="small text-muted">Bolsa desde {{ bolsa.configuracion.fechaInicio|date('d/m/Y') }}: {{ bolsa.saldoBase|number_format(2, ',', '.') }} € sin IVA pendientes, más {{ bolsa.saldoIva|number_format(2, ',', '.') }} € de IVA estimado ({{ bolsa.configuracion.ivaEstimado|number_format(2, ',', '.') }} %). Las facturas la consumen aunque no se asignen a una obra. Pagar o asignar una factura no vuelve a descontarla.</p>
-                        {% if resumenAnual.bolsaPosteriorAnio > 0 %}
-                            <p class="small text-muted">Otros {{ resumenAnual.bolsaPosteriorAnio|number_format(2, ',', '.') }} € de la bolsa están previstos para después de este año.</p>
-                        {% endif %}
-                        {% if bolsa.incidencias is not empty %}
-                            <p class="text-warning">Hay {{ bolsa.incidencias|length }} aviso(s) en la bolsa. <a href="{{ path('admin_bolsa_gastos') }}">Ver detalle</a></p>
-                        {% endif %}
-                    {% endif %}
-
-                    {% if bolsa.facturasSinVencimiento is not empty %}
-                        <details class="mb-3">
-                            <summary>Ver facturas con importes todavía sin vencimiento</summary>
-                            <p class="small text-muted mt-2">Se cuenta solo la parte que falta en sus vencimientos. Al completarlos, esa parte pasa automáticamente al calendario real.</p>
-                            <div class="table-responsive"><table class="table table-sm">
-                                <thead><tr><th>Factura</th><th>Pago estimado</th><th class="text-end">Importe sin vencimiento</th></tr></thead>
-                                <tbody>{% for pendiente in bolsa.facturasSinVencimiento %}
-                                    <tr><td><a href="{{ path('factura_proveedor_show', {id: pendiente.factura.id}) }}">{{ pendiente.factura.proveedorNombre }} · {{ pendiente.factura.numeroFactura ?: pendiente.factura.id }}</a></td><td>{{ pendiente.fecha|date('d/m/Y') }}</td><td class="text-end">{{ pendiente.importe|number_format(2, ',', '.') }} €</td></tr>
-                                {% endfor %}</tbody>
-                            </table></div>
-                        </details>
-                    {% endif %}
                     <div class="row g-3 my-3">
                         <div class="col-md-4"><div class="small text-muted">{{ resumenAnual.anio > ('now'|date('Y')) ? 'Saldo previsto al comenzar ' ~ resumenAnual.anio : 'Disponible hoy' }}</div><div class="h4">{{ (resumenAnual.anio > ('now'|date('Y')) ? resumenAnual.saldoInicialAnio : resumenAnual.saldoActual)|number_format(2, ',', '.') }} €</div></div>
                         <div class="col-md-4"><div class="small text-muted">Cobros pendientes de proyectos estimados</div><div class="h4 text-success">{{ resumenAnual.cobrosProyectoEstimados|number_format(2, ',', '.') }} €</div></div>
@@ -180,37 +147,16 @@
                             (variación: {{ resumenAnual.variacionAntesAnio > 0 ? '+' : '' }}{{ resumenAnual.variacionAntesAnio|number_format(2, ',', '.') }} €).
                         </p>
                     {% endif %}
-                    {% if resumenAnual.bolsaPendientesAnio is not empty %}
-                        <details class="mb-3">
-                            <summary>Ver desglose de la bolsa previsto para {{ resumenAnual.anio }}</summary>
-                            <div class="table-responsive mt-2">
-                                <table class="table table-sm align-middle mb-0">
-                                    <thead><tr><th>Pago previsto</th><th>Origen</th><th class="text-end">Sin IVA</th><th class="text-end">IVA estimado</th><th class="text-end">Total</th></tr></thead>
-                                    <tbody>{% for pendiente in resumenAnual.bolsaPendientesAnio %}
-                                        <tr>
-                                            <td>{{ pendiente.fechaPrevista|date('d/m/Y') }}</td>
-                                            <td>{{ pendiente.concepto|default('Compra pendiente') }}</td>
-                                            <td class="text-end">{{ (pendiente.restanteCentimos / 100)|number_format(2, ',', '.') }} €</td>
-                                            <td class="text-end">{{ (pendiente.ivaCentimos / 100)|number_format(2, ',', '.') }} €</td>
-                                            <td class="text-end fw-semibold">{{ (pendiente.totalCentimos / 100)|number_format(2, ',', '.') }} €</td>
-                                        </tr>
-                                    {% endfor %}</tbody>
-                                </table>
-                            </div>
-                        </details>
-                    {% endif %}
-                    <p class="small text-muted">La gráfica superior muestra el saldo bancario según los vencimientos registrados y el gasto acumulado incluyendo las facturas sin vencimiento completo y la bolsa pendiente. La proyección mensual añade los cobros de proyectos, las facturas sin vencimiento completo y la bolsa pendiente con fechas estimadas.</p>
+                    <p class="small text-muted">La gráfica superior muestra el saldo bancario según los vencimientos registrados y el gasto acumulado. La proyección mensual añade los cobros de proyectos y los vencimientos registrados.</p>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
-                            <thead class="table-light"><tr><th>Mes {{ resumenAnual.anio }}</th><th class="text-end">Cobros registrados</th><th class="text-end">Cobros proyectos</th><th class="text-end">Pagos registrados</th><th class="text-end">Facturas sin fecha</th><th class="text-end">Bolsa pendiente (IVA incl.)</th><th class="text-end">Saldo proyectado</th></tr></thead>
+                            <thead class="table-light"><tr><th>Mes {{ resumenAnual.anio }}</th><th class="text-end">Cobros registrados</th><th class="text-end">Cobros proyectos</th><th class="text-end">Pagos registrados</th><th class="text-end">Saldo proyectado</th></tr></thead>
                             <tbody>{% for mes in resumenAnual.meses %}
                                 <tr class="{{ mes.pasado ? 'text-muted' : '' }}">
                                     <td>{{ mes.nombre }}</td>
                                     <td class="text-end text-success">{{ mes.cobrosForecast|number_format(2, ',', '.') }} €</td>
                                     <td class="text-end text-success">{{ mes.cobrosProyectoEstimados|number_format(2, ',', '.') }} €</td>
                                     <td class="text-end text-danger">{{ mes.pagosForecast|number_format(2, ',', '.') }} €</td>
-                                    <td class="text-end text-danger">{{ mes.pagosSinVencimiento|number_format(2, ',', '.') }} €</td>
-                                    <td class="text-end text-warning">{{ mes.bolsaGastos|number_format(2, ',', '.') }} €</td>
                                     <td class="text-end fw-semibold {{ mes.saldoProyectado >= 0 ? 'text-success' : 'text-danger' }}">{{ mes.saldoProyectado|number_format(2, ',', '.') }} €</td>
                                 </tr>
                             {% endfor %}</tbody>

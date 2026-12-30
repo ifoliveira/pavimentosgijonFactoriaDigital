@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="UTF-8"><style>
+body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#202735}h1{font-size:22px;margin:0 0 4px}h2{font-size:14px;border-bottom:1px solid #ccd3dc;padding-bottom:6px;margin-top:24px}.cabecera{display:flex;justify-content:space-between;border-bottom:2px solid #263a68;padding-bottom:14px}.muted{color:#667085}.datos{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.datos span{color:#667085}.lineas{width:100%;border-collapse:collapse;margin-top:8px}.lineas th,.lineas td{border-bottom:1px solid #e3e7ed;padding:6px;text-align:right}.lineas th:first-child,.lineas td:first-child{text-align:left}.totales{width:40%;margin:18px 0 0 auto}.totales td{padding:4px}.totales td:last-child{text-align:right;font-weight:bold}.nota{margin-top:26px;padding:8px;background:#f2f4f7;color:#667085}
+</style></head>
+<body>
+<div class="cabecera"><div><div class="muted">HISTÓRICO DE FACTURACIÓN</div><h1>{{ documento.numeroFormateado }}</h1><div>{{ documento.tipoDocumento|capitalize }}</div></div><div class="muted">{{ documento.fechaEmision ? documento.fechaEmision|date('d/m/Y') : '' }}</div></div>
+<div class="datos"><div><span>Cliente</span><br>{{ documento.clienteNombre|default('Sin cliente') }}</div><div><span>DNI/NIF</span><br>{{ documento.clienteDni|default('—') }}</div><div><span>Dirección</span><br>{{ documento.clienteDireccion|default('—') }}</div><div><span>Origen</span><br>Base histórica · solo lectura</div></div>
+<h2>Detalle</h2>
+{% if documento.lineas is not empty %}<table class="lineas"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio</th><th>Descuento</th><th>Subtotal</th><th>IVA</th><th>Total</th></tr></thead><tbody>{% for linea in documento.lineas %}<tr><td>{{ linea.descripcion }}</td><td>{{ linea.cantidad }}</td><td>{{ linea.precioUnitario|number_format(2, ',', '.') }}</td><td>{{ linea.descuento|number_format(2, ',', '.') }}</td><td>{{ linea.subtotal|number_format(2, ',', '.') }}</td><td>{{ linea.totalIva|number_format(2, ',', '.') }}</td><td>{{ linea.total|number_format(2, ',', '.') }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="muted">Sin líneas conservadas en la fuente antigua.</p>{% endif %}
+<table class="totales"><tr><td>Base imponible</td><td>{{ documento.baseImponible|number_format(2, ',', '.') }} €</td></tr><tr><td>IVA</td><td>{{ documento.totalIva|number_format(2, ',', '.') }} €</td></tr><tr><td>Total</td><td>{{ documento.total|number_format(2, ',', '.') }} €</td></tr></table>
+<div class="nota">Documento histórico: los datos, numeración, fechas e importes se muestran tal como constan en la base anterior.</div>
+</body></html>

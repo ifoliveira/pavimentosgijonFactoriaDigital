@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard de tickets{% endblock %}
+{% block cabecera %}Dashboard de tickets{% endblock %}
+
+{% block breadcrumb %}
+    <li class="breadcrumb-item active">Tickets</li>
+{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+        <div>
+            <h4 class="mb-1">Tickets</h4>
+            <p class="text-muted mb-0">Resumen de ventas actualizado a {{ fechaActual|date('d/m/Y H:i') }}.</p>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        {% for titulo, resumen in {'Hoy': resumenHoy, 'Este mes': resumenMes, 'Este año': resumenAnio} %}
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <div class="text-muted small text-uppercase">{{ titulo }}</div>
+                                <div class="fs-3 fw-bold">{{ resumen.totalVentas|format_currency('EUR', locale='es') }}</div>
+                            </div>
+                            <span class="badge bg-light-primary text-primary">{{ resumen.numeroTickets }} tickets</span>
+                        </div>
+                        <div class="row g-2 small border-top pt-3">
+                            <div class="col-6"><span class="text-muted d-block">Base imponible</span><strong>{{ resumen.totalBase|format_currency('EUR', locale='es') }}</strong></div>
+                            <div class="col-6"><span class="text-muted d-block">IVA</span><strong>{{ resumen.totalIva|format_currency('EUR', locale='es') }}</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <h4 class="card-title mb-1">Últimos tickets</h4>
+            <div class="text-muted small">Las 10 operaciones más recientes, incluidas rectificaciones.</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Fecha</th><th>Ticket</th><th>Tipo</th><th>Forma de pago</th><th>Estado</th><th class="text-end">Total</th><th></th></tr></thead>
+                <tbody>
+                {% for ticket in ticketsRecientes %}
+                    <tr>
+                        <td>{{ ticket.fechaEmision ? ticket.fechaEmision|date('d/m/Y H:i') : '—' }}</td>
+                        <td><strong>{{ ticket.numeroFormateado }}</strong>{% if ticket.tpvNumeroTicketLocal %}<div class="small text-muted">TPV: {{ ticket.tpvNumeroTicketLocal }}</div>{% endif %}</td>
+                        <td>{{ ticket.tipoDocumento == 'ticket_rectificativo' ? 'Rectificación' : 'Venta' }}</td>
+                        <td>{{ ticket.tpvFormaPago ?: '—' }}</td>
+                        <td><span class="badge {{ ticket.estadoCobro == 'cobrado' ? 'bg-success' : (ticket.estadoCobro == 'devuelto' ? 'bg-secondary' : 'bg-warning text-dark') }}">{{ ticket.estadoCobro|capitalize }}</span></td>
+                        <td class="text-end fw-semibold">{{ ticket.total|format_currency('EUR', locale='es') }}</td>
+                        <td class="text-end">
+                            <a href="{{ path('admin_ticket_pdf', {id: ticket.id}) }}" class="btn btn-sm btn-outline-danger" target="_blank" rel="noopener">
+                                <i class="ti ti-file-text me-1"></i>PDF
+                            </a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">Todavía no hay tickets registrados.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

@@ -99,8 +99,38 @@ class ProyectoCobroLimiteTest extends TestCase
         $final = $proyecto->getDocumentos()->first();
         self::assertNull($cobro->getFacturaAnticipo());
         self::assertSame('98.00', $final->getTotal());
+        self::assertSame('98.00', $final->getTotalCobrado());
+        self::assertSame('cobrado', $final->getEstadoCobro());
+        self::assertSame('0.00', $final->getPendienteCobro());
         self::assertSame('-1.65', $final->getLineas()->last()->getSubtotal());
         self::assertSame('-0.35', $final->getLineas()->last()->getTotalIva());
+    }
+
+    public function testPerdonaLosCentimosYLaFacturaFinalQuedaPagada(): void
+    {
+        $proyecto = (new Proyecto())
+            ->setTotalPresupuestado('1000.53')
+            ->setTotalCobrado('0.00');
+        $presupuesto = $this->presupuesto('827.71', '172.82');
+        $em = $this->entityManager();
+        $repo = $this->createMock(DocumentoRepository::class);
+        $repo->method('findFacturaCompletaDeProyecto')->willReturn(null);
+        $repo->method('findPresupuestosAceptadosDeProyecto')->willReturn([$presupuesto]);
+
+        $this->servicio($em, $this->createMock(EfectivoService::class), $repo, true)
+            ->registrarCobro(
+                $proyecto,
+                new \DateTime(),
+                'transferencia',
+                1000,
+                confirmarFacturaFinal: true,
+            );
+
+        $final = $proyecto->getDocumentos()->first();
+        self::assertSame('1000.00', $final->getTotal());
+        self::assertSame('1000.00', $final->getTotalCobrado());
+        self::assertSame('0.00', $final->getPendienteCobro());
+        self::assertSame('cobrado', $final->getEstadoCobro());
     }
 
     public function testRechazarElCierreMantieneElCobroComoAnticipo(): void

@@ -129,6 +129,21 @@ class ProyectoRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * Obras actualmente iniciadas y todavía abiertas, para imputaciones
+     * operativas como una salida de almacén.
+     */
+    public function findObrasIniciadasAbiertas(): array
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.fechaInicio <= :hoy')
+            ->andWhere('p.fechaFinReal IS NULL')
+            ->setParameter('hoy', new \DateTime())
+            ->orderBy('p.nombre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
 
     public function countProyectosConPresupuestoAceptadoOConvertido(): int
     {

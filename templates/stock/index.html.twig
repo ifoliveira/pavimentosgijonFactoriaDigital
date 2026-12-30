@@ -4,9 +4,28 @@
 {% block cabecera %}Stock{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item active">Stock actual</li>{% endblock %}
 
+{% block stylesheets %}
+    <link href="{{ asset('assets/libs/select2/dist/css/select2.min.css') }}" rel="stylesheet">
+    <style>
+        .stock-toolbar .select2-container { min-width: 260px; }
+        .stock-toolbar .select2-selection { min-height: 38px; padding-top: 4px; }
+        .stock-row-selected { background-color: #fff8ec !important; }
+        .stock-current-product { max-width: 220px; }
+        .stock-help { font-size: .82rem; }
+        .catalog-description { max-width: 520px; }
+    </style>
+{% endblock %}
+
 {% block body %}
 {% for message in app.flashes('success') %}
     <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+{% endfor %}
+
+{% for message in app.flashes('warning') %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
         {{ message }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
@@ -18,150 +37,299 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 {% endfor %}
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="border-bottom title-part-padding">
-                <h4 class="card-title mb-0">Stock actual</h4>
-            </div>
 
-            <div class="card-body">
+{# STOCK-ADMIN: limpieza segura del catálogo, sin borrar productos referenciados. #}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white">
+        <h4 class="card-title mb-1">Limpiar catálogo de productos</h4>
+        <p class="text-muted mb-0 stock-help">
+            Busca por nombre (por ejemplo, <strong>INVERTER</strong>), elige el producto que conservas
+            y marca los duplicados. Los productos seleccionados se marcan como obsoletos; no se borra
+            ningún producto ni se rompen las facturas históricas.
+        </p>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{{ path('stock_index') }}" class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-md-8 col-lg-6">
+                <label for="catalog-search" class="form-label small mb-1">Buscar productos</label>
+                <input type="search" id="catalog-search" name="q" value="{{ busquedaProductos }}"
+                       class="form-control" placeholder="Descripción del producto…" minlength="2" autofocus>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary"><i class="ti-search me-1"></i>Buscar</button>
+                {% if busquedaProductos %}
+                    <a href="{{ path('stock_index') }}" class="btn btn-light">Limpiar</a>
+                {% endif %}
+            </div>
+        </form>
+
+        {% if busquedaProductos|length < 2 %}
+            <div class="alert alert-light border mb-0">
+                Escribe al menos dos caracteres para localizar un grupo de productos.
+            </div>
+        {% elseif productosLimpieza is empty %}
+            <div class="alert alert-info mb-0">No hay productos que coincidan con “{{ busquedaProductos }}”.</div>
+        {% else %}
+            <form method="post" action="{{ path('stock_productos_obsoletos') }}" id="catalog-cleanup-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('stock_productos_obsoletos') }}">
+                <input type="hidden" name="accion" id="catalog-action" value="">
+                <input type="hidden" name="busquedaProductos" value="{{ busquedaProductos }}">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <div class="small text-muted">
+                        {{ productosLimpieza|length }} resultado(s). Marca solo los productos que quieras retirar.
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="catalog-select-duplicates">
+                        Seleccionar todos menos el conservado
+                    </button>
+                </div>
+
                 <div class="table-responsive">
-                    <table id="multi_control" class="table table-striped table-bordered display" style="width:100%">
+                    <table id="catalog-products-table" class="table table-sm table-striped table-bordered align-middle mb-3">
                         <thead>
                             <tr>
+                                <th style="width: 80px">Obsoleto</th>
                                 <th>Producto</th>
-                                <th>Referencia</th>
-                                <th class="text-end">Cantidad</th>
-                                <th class="text-end">Coste medio</th>
-                                <th class="text-end">Valor stock</th>
-                                <th>Producto asociado</th>
-                                <th>Estado</th>
-                                <th>Acciones</th>
+                                <th style="width: 150px">Estado</th>
+                                <th style="width: 100px" class="text-center">Conservar</th>
                             </tr>
                         </thead>
-
                         <tbody>
-                            {% for item in stock %}
-                                {% set cantidad = item.cantidadStock|default(0) %}
-                                {% set valor = item.valorStock|default(0) %}
-                                {% set costeMedio = item.costeMedio|default(0) %}
-
+                            {% for producto in productosLimpieza %}
                                 <tr>
-                                    <td>
-                                        <span class="font-medium">
-                                            {{ item.descripcion ?: 'Producto sin descripción' }}
-                                        </span>
+                                    <td class="text-center">
+                                        <input type="checkbox" name="productoIds[]" value="{{ producto.id }}"
+                                               class="catalog-product-check"{% if producto.obsoleto %} checked{% endif %}>
                                     </td>
-
-                                    <td>
-                                        {{ item.referenciaProveedor ?: '-' }}
-                                    </td>
-
-                                    <td class="text-end">
-                                        {{ cantidad|number_format(2, ',', '.') }}
-                                    </td>
-
-                                    <td class="text-end">
-                                        {{ costeMedio|number_format(2, ',', '.') }} €
-                                    </td>
-
-                                    <td class="text-end fw-semibold">
-                                        {{ valor|number_format(2, ',', '.') }} €
+                                    <td class="catalog-description">
+                                        <span class="font-medium">{{ producto.descripcionPd ?: 'Sin descripción' }}</span>
+                                        <div class="small text-muted">ID {{ producto.id }}</div>
                                     </td>
                                     <td>
-                                        <form method="post"
-                                            action="{{ path('stock_asociar_producto') }}"
-                                            class="d-flex gap-1 align-items-center">
-
-                                            <input type="hidden" name="_token" value="{{ csrf_token('stock_asociar_producto') }}">
-
-                                            <input type="hidden" name="descripcion" value="{{ item.descripcion }}">
-                                            <input type="hidden" name="referenciaProveedor" value="{{ item.referenciaProveedor }}">
-                                            <input type="hidden" name="facturaProveedorId" value="{{ item.facturaProveedorId|default('') }}">
-
-                                            <select name="productoId" class="form-select form-select-sm" style="min-width: 220px;">
-                                                <option value="">Sin asociar</option>
-
-                                                {% for producto in productos %}
-                                                    <option value="{{ producto.id }}"
-                                                        {% if item.productoId is defined and item.productoId == producto.id %}selected{% endif %}>
-                                                        {{ producto.descripcionPd }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-
-                                            <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                OK
-                                            </button>
-                                        </form>
-                                    </td>                                    
-
-                                    <td>
-                                        {% if cantidad > 0 %}
-                                            <span class="badge bg-success">En stock</span>
-                                        {% elseif cantidad == 0 %}
-                                            <span class="badge bg-secondary">Sin stock</span>
+                                        {% if producto.obsoleto %}
+                                            <span class="badge bg-secondary">Obsoleto</span>
                                         {% else %}
-                                            <span class="badge bg-danger">Stock negativo</span>
+                                            <span class="badge bg-success">Activo</span>
                                         {% endif %}
                                     </td>
-
-                                    <td>
-                                        {% if item.facturaProveedorId %}
-                                            <a href="{{ path('factura_proveedor_pdf', { id: item.facturaProveedorId }) }}"
-                                            class="text-inverse pr-2"
-                                            target="_blank"
-                                            title="Ver factura proveedor">
-                                                <i class="ti-file"></i>
-                                            </a>
-                                        {% else %}
-                                            <span class="text-muted" title="Sin factura asociada">
-                                                <i class="ti-file"></i>
-                                            </span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% else %}
-                                <tr>
-                                    <td colspan="8" class="text-muted text-center p-4">
-                                        No hay movimientos de stock registrados.
+                                    <td class="text-center">
+                                        <input type="radio" name="conservarId" value="{{ producto.id }}"
+                                               class="catalog-keep-radio" title="Conservar este producto"
+                                               {% if producto.obsoleto %}disabled{% endif %}>
                                     </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
-
-                        <tfoot>
-                            <tr>
-                                <th>Producto</th>
-                                <th>Referencia</th>
-                                <th class="text-end">Cantidad</th>
-                                <th class="text-end">Coste medio</th>
-                                <th class="text-end">Valor stock</th>
-                                <th>Producto asociado</th>
-                                <th>Estado</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
-            </div>
-        </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button type="button" class="btn btn-warning" data-catalog-action="obsoletos">
+                        <i class="ti-na me-1"></i>Marcar seleccionados como obsoletos
+                    </button>
+                    <button type="button" class="btn btn-outline-success" data-catalog-action="reactivar">
+                        Reactivar seleccionados
+                    </button>
+                    <span class="small text-muted">El producto marcado como “Conservar” no se tocará.</span>
+                </div>
+            </form>
+        {% endif %}
     </div>
 </div>
 
+{# STOCK-ADMIN: consumo opcional de stock hacia una obra ya iniciada. #}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white">
+        <h4 class="card-title mb-1">Asignar stock a una obra iniciada</h4>
+        <p class="text-muted mb-0 stock-help">
+            Selecciona las líneas de stock que quieras consumir y la obra. Se registrará la salida y su coste material.
+        </p>
+    </div>
+    <div class="card-body stock-toolbar">
+        <form method="post" action="{{ path('stock_acciones_masivas') }}" id="stock-work-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('stock_acciones_masivas') }}">
+            <input type="hidden" name="accion" value="obra">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-lg-5">
+                    <label for="stock-proyecto" class="form-label small mb-1">Obra iniciada</label>
+                    <select id="stock-proyecto" name="proyectoId" class="form-select">
+                        <option value="">Selecciona la obra</option>
+                        {% for proyecto in obrasIniciadas %}
+                            <option value="{{ proyecto.id }}">{{ proyecto.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-success" id="stock-assign-work">
+                        <i class="ti-home me-1"></i>Asignar selección a la obra
+                    </button>
+                </div>
+                <div class="col-auto ms-lg-auto">
+                    <span class="badge bg-light text-dark border" id="stock-selection-count">0 seleccionadas</span>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h4 class="card-title mb-0">Stock actual</h4>
+        <div class="input-group input-group-sm" style="max-width: 340px">
+            <span class="input-group-text"><i class="ti-search"></i></span>
+            <input type="search" id="stock-search" class="form-control" placeholder="Buscar en stock…">
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="multi_control" class="table table-striped table-bordered display align-middle" style="width:100%">
+                <thead>
+                    <tr>
+                        <th style="width:36px"><input type="checkbox" id="stock-select-all" title="Seleccionar visibles"></th>
+                        <th>Descripción</th><th>Referencia</th><th class="text-end">Cantidad</th>
+                        <th class="text-end">Coste medio</th><th class="text-end">Valor stock</th>
+                        <th>Producto asociado</th><th>Estado</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in stock %}
+                        {% set cantidad = item.cantidadStock|default(0) %}
+                        {% set valor = item.valorStock|default(0) %}
+                        {% set costeMedio = item.costeMedio|default(0) %}
+                        {% set grupo = {
+                            'descripcion': item.descripcion|default(''),
+                            'referenciaProveedor': item.referenciaProveedor|default(''),
+                            'facturaProveedorId': item.facturaProveedorId|default(0),
+                            'productoId': item.productoId|default(0)
+                        }|json_encode %}
+                        <tr>
+                            <td><input type="checkbox" class="stock-group-check" form="stock-work-form" name="grupos[]" value="{{ grupo|e('html_attr') }}"></td>
+                            <td>
+                                <span class="font-medium">{{ item.descripcion ?: 'Producto sin descripción' }}</span>
+                                {% if item.productoNombre %}<div class="small text-muted">Asociado a: {{ item.productoNombre }}</div>{% endif %}
+                            </td>
+                            <td>{{ item.referenciaProveedor ?: '-' }}</td>
+                            <td class="text-end">{{ cantidad|number_format(2, ',', '.') }}</td>
+                            <td class="text-end">{{ costeMedio|number_format(2, ',', '.') }} €</td>
+                            <td class="text-end fw-semibold">{{ valor|number_format(2, ',', '.') }} €</td>
+                            <td>
+                                <form method="post" action="{{ path('stock_asociar_producto') }}" class="d-flex gap-1 align-items-center">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('stock_asociar_producto') }}">
+                                    <input type="hidden" name="descripcion" value="{{ item.descripcion }}">
+                                    <input type="hidden" name="referenciaProveedor" value="{{ item.referenciaProveedor }}">
+                                    <input type="hidden" name="facturaProveedorId" value="{{ item.facturaProveedorId|default('') }}">
+                                    <select name="productoId" class="form-select form-select-sm stock-current-product">
+                                        <option value="">Sin asociar</option>
+                                        {% for producto in productos %}
+                                            {% if not producto.obsoleto %}
+                                                <option value="{{ producto.id }}" {% if item.productoId|default(0) == producto.id %}selected{% endif %}>{{ producto.descripcionPd }}</option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Guardar asociación">OK</button>
+                                </form>
+                            </td>
+                            <td>
+                                {% if cantidad > 0 %}<span class="badge bg-success">En stock</span>
+                                {% elseif cantidad == 0 %}<span class="badge bg-secondary">Sin stock</span>
+                                {% else %}<span class="badge bg-danger">Stock negativo</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if item.facturaProveedorId %}
+                                    <a href="{{ path('factura_proveedor_pdf', { id: item.facturaProveedorId }) }}" class="text-inverse pr-2" target="_blank" title="Ver factura proveedor"><i class="ti-file"></i></a>
+                                {% else %}<span class="text-muted" title="Sin factura asociada"><i class="ti-file"></i></span>{% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="9" class="text-muted text-center p-4">No hay movimientos de stock registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot><tr><th></th><th>Descripción</th><th>Referencia</th><th class="text-end">Cantidad</th><th class="text-end">Coste medio</th><th class="text-end">Valor stock</th><th>Producto asociado</th><th>Estado</th><th>Acciones</th></tr></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block jscustom %}
+    <script src="{{ asset('assets/libs/select2/dist/js/select2.full.min.js') }}"></script>
     <script src="{{ asset('assets/extra-libs/datatables.net-bs4/js/dataTables.responsive.min.js') }}"></script>
-
     <script>
-        $(document).ready(function () {
-            $('#multi_control').DataTable({
-                language: {
-                    url: '//cdn.datatables.net/plug-ins/1.10.16/i18n/Spanish.json'
-                },
-                order: [[0, 'asc']]
+        $(function () {
+            const tabla = $('#multi_control').DataTable({
+                language: { url: '//cdn.datatables.net/plug-ins/1.10.16/i18n/Spanish.json' },
+                order: [[1, 'asc']],
+                columnDefs: [{ targets: 0, orderable: false, searchable: false }]
+            });
+
+            $('#stock-proyecto').select2({ width: '100%' });
+            $('#stock-search').on('input', function () { tabla.search(this.value).draw(); });
+
+            function checksVisibles() { return $('#multi_control tbody .stock-group-check:visible'); }
+            function actualizarContador() {
+                const total = $('.stock-group-check:checked').length;
+                $('#stock-selection-count').text(total + (total === 1 ? ' seleccionada' : ' seleccionadas'));
+            }
+
+            $(document).on('change', '.stock-group-check', function () {
+                $(this).closest('tr').toggleClass('stock-row-selected', this.checked);
+                actualizarContador();
+            });
+            $('#stock-select-all').on('change', function () { checksVisibles().prop('checked', this.checked).trigger('change'); });
+            tabla.on('draw', function () { $('#stock-select-all').prop('checked', false); });
+
+            $('#stock-work-form').on('submit', function (event) {
+                if (!$('.stock-group-check:checked').length) {
+                    event.preventDefault(); window.alert('Selecciona al menos una línea de stock.'); return;
+                }
+                if (!$('#stock-proyecto').val()) {
+                    event.preventDefault(); window.alert('Selecciona la obra iniciada.'); return;
+                }
+                if (!window.confirm('Se consumirá el stock disponible seleccionado y se imputará a la obra. ¿Continuar?')) {
+                    event.preventDefault();
+                }
+            });
+
+            $('#catalog-select-duplicates').on('click', function () {
+                const conservar = $('.catalog-keep-radio:checked').val();
+                if (!conservar) {
+                    window.alert('Selecciona primero el producto que quieres conservar.');
+                    return;
+                }
+                $('.catalog-product-check').each(function () {
+                    this.checked = this.value !== conservar;
+                });
+            });
+
+            $('.catalog-keep-radio').on('change', function () {
+                $('.catalog-product-check').filter(function () { return this.value === $('.catalog-keep-radio:checked').val(); }).prop('checked', false);
+            });
+
+            $('[data-catalog-action]').on('click', function () {
+                const accion = this.dataset.catalogAction;
+                const seleccionados = $('.catalog-product-check:checked').length;
+                if (!seleccionados) {
+                    window.alert('Selecciona al menos un producto.');
+                    return;
+                }
+                if (accion === 'obsoletos') {
+                    const conservar = $('.catalog-keep-radio:checked').val();
+                    if (!conservar) {
+                        window.alert('Selecciona el producto que quieres conservar.');
+                        return;
+                    }
+                    let conservarSeleccionado = false;
+                    $('.catalog-product-check:checked').each(function () { conservarSeleccionado = conservarSeleccionado || this.value === conservar; });
+                    if (conservarSeleccionado) {
+                        window.alert('El producto que conservas no puede estar seleccionado para marcarlo como obsoleto.');
+                        return;
+                    }
+                    if (!window.confirm('Los productos seleccionados quedarán obsoletos y no se borrará ningún histórico. ¿Continuar?')) return;
+                } else if (!window.confirm('Los productos seleccionados volverán a estar activos. ¿Continuar?')) {
+                    return;
+                }
+                $('#catalog-action').val(accion);
+                $('#catalog-cleanup-form').trigger('submit');
             });
         });
     </script>

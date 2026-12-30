@@ -91,14 +91,8 @@ final class BudgetFlowDocumentoService
                 }
 
                 $cantidad = (float) ($linea['cantidad'] ?? 1);
-                $destinoFacturacion = (string) (
-                    $linea['destinoFacturacion']
-                    ?? $linea['destino_facturacion']
-                    ?? DocumentoLinea::DESTINO_FACTURA_OBRA
-                );
-                $tipoIva = $destinoFacturacion === DocumentoLinea::DESTINO_FACTURA_OBRA
-                    ? $this->lineaService->resolverTipoIvaParaNuevaLineaFactura($documento)
-                    : (float) ($linea['tipoIva'] ?? $linea['tipo_iva'] ?? 21.0);
+                $destinoFacturacion = DocumentoLinea::DESTINO_FACTURA_OBRA;
+                $tipoIva = $this->lineaService->resolverTipoIvaParaNuevaLineaFactura($documento);
                 $precioSinIva = (float) ($linea['precioUnitarioSinIva'] ?? $linea['precio_unitario_sin_iva'] ?? 0);
                 $costeUnitarioSinIva = (float) ($linea['costeUnitarioSinIva'] ?? $linea['coste_unitario_sin_iva'] ?? 0);
                 $precioConIva = $precioSinIva * (1 + ($tipoIva / 100));

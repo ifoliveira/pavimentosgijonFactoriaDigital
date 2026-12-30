@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ documento.numeroFormateado }} · Histórico{% endblock %}
+{% block cabecera %}Detalle histórico{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{{ path('historico_facturacion_index') }}">Histórico de facturación</a></li><li class="breadcrumb-item active">{{ documento.numeroFormateado }}</li>{% endblock %}
+
+{% block body %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a href="{{ path('historico_facturacion_index') }}" class="text-decoration-none">← Volver al histórico</a>
+        <span class="badge bg-secondary">Solo lectura</span>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                <div>
+                    <div class="text-muted text-uppercase small">{{ documento.rectificativa ? 'Ticket rectificativo' : documento.tipoDocumento }}</div>
+                    <h2 class="mb-1">{{ documento.numeroFormateado }}</h2>
+                    <div class="text-muted">Fecha de emisión: {{ documento.fechaEmision ? documento.fechaEmision|date('d/m/Y') : '—' }}</div>
+                </div>
+                <a class="btn btn-primary" href="{{ path('historico_facturacion_pdf', {origen: documento.origen, id: documento.id}) }}" target="_blank" rel="noopener">Descargar / ver PDF</a>
+            </div>
+            <hr>
+            <div class="row g-3">
+                <div class="col-md-4"><div class="small text-muted">Cliente</div><div>{{ documento.clienteNombre|default('Sin cliente') }}</div></div>
+                <div class="col-md-4"><div class="small text-muted">DNI/NIF</div><div>{{ documento.clienteDni|default('—') }}</div></div>
+                <div class="col-md-4"><div class="small text-muted">Dirección</div><div>{{ documento.clienteDireccion|default('—') }}</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h5 class="mb-3">Detalle e importes originales</h5>
+            {% if documento.lineas is not empty %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Descripción</th><th class="text-end">Cantidad</th><th class="text-end">Precio</th><th class="text-end">Descuento</th><th class="text-end">Subtotal</th><th class="text-end">IVA</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        {% for linea in documento.lineas %}
+                            <tr>
+                                <td>{{ linea.descripcion|default('—') }}</td>
+                                <td class="text-end">{{ linea.cantidad }}</td>
+                                <td class="text-end">{{ linea.precioUnitario|number_format(2, ',', '.') }} €</td>
+                                <td class="text-end">{{ linea.descuento|number_format(2, ',', '.') }}</td>
+                                <td class="text-end">{{ linea.subtotal|number_format(2, ',', '.') }} €</td>
+                                <td class="text-end">{{ linea.totalIva|number_format(2, ',', '.') }} €</td>
+                                <td class="text-end">{{ linea.total|number_format(2, ',', '.') }} €</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">Este documento histórico no conserva líneas en la fuente antigua.</p>
+            {% endif %}
+            <div class="row justify-content-end mt-3">
+                <div class="col-md-5 col-lg-4">
+                    <div class="d-flex justify-content-between"><span>Base imponible</span><strong>{{ documento.baseImponible|number_format(2, ',', '.') }} €</strong></div>
+                    <div class="d-flex justify-content-between"><span>IVA</span><strong>{{ documento.totalIva|number_format(2, ',', '.') }} €</strong></div>
+                    <div class="d-flex justify-content-between fs-5 border-top pt-2 mt-2"><span>Total</span><strong>{{ documento.total|number_format(2, ',', '.') }} €</strong></div>
+                </div>
+            </div>
+            <div class="alert alert-light border mt-4 mb-0 small">Este documento pertenece al histórico y no permite edición, eliminación, cobros, rectificaciones ni cambios de estado.</div>
+        </div>
+    </div>
+{% endblock %}

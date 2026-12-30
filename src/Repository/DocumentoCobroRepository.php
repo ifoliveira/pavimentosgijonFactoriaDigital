@@ -89,6 +89,22 @@ class DocumentoCobroRepository extends ServiceEntityRepository
             ->getQuery()->getSingleScalarResult();
     }
 
+    /** @return DocumentoCobro[] */
+    public function findPendientesConciliacion(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.documento', 'd')->addSelect('d')
+            ->leftJoin('d.cliente', 'cliente')->addSelect('cliente')
+            ->leftJoin('d.proyecto', 'proyecto')->addSelect('proyecto')
+            ->andWhere('c.banco IS NULL')
+            ->andWhere('LOWER(c.metodo) != :efectivo')
+            ->setParameter('efectivo', 'efectivo')
+            ->orderBy('c.fecha', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function getTotalCobradoDocumento(Documento $documento): string
     {
         $result = $this->createQueryBuilder('c')

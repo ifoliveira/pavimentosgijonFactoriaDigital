@@ -91,6 +91,7 @@ final class VentaDocumentoServiceTest extends TpvDatabaseTestCase
         self::assertSame(20.0, $forecast->getImporteFr());
         self::assertSame('P', $forecast->getEstadoFr());
         self::assertSame('TPV', $forecast->getOrigenFr());
+        self::assertSame($forecast->getDocumentoCobro()?->getId(), $this->em->getRepository(\App\Entity\DocumentoCobro::class)->findOneBy([], ['id' => 'ASC'])?->getId());
         self::assertStringContainsString('T2026-0001', $forecast->getConceptoFr());
     }
 

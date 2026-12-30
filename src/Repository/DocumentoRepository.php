@@ -220,6 +220,70 @@ class DocumentoRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * Resumen de la bandeja comercial. Los presupuestos aceptados, rechazados
+     * o convertidos pertenecen ya al histórico y no deben aparecer aquí.
+     *
+     * @return array{total:int, pendientesEnvio:int, esperandoRespuesta:int, negociacion:int}
+     */
+    public function getResumenPresupuestosComerciales(): array
+    {
+        $resultado = $this->createQueryBuilder('d')
+            ->select('COUNT(d.id) AS total')
+            ->addSelect("SUM(CASE WHEN d.estadoComercial IN ('borrador', 'negociacion') THEN 1 ELSE 0 END) AS pendientesEnvio")
+            ->addSelect("SUM(CASE WHEN d.estadoComercial = 'entregado' THEN 1 ELSE 0 END) AS esperandoRespuesta")
+            ->addSelect("SUM(CASE WHEN d.estadoComercial = 'negociacion' THEN 1 ELSE 0 END) AS negociacion")
+            ->andWhere('d.tipoDocumento = :tipo')
+            ->andWhere('d.estadoComercial IN (:estados)')
+            ->setParameter('tipo', 'presupuesto')
+            ->setParameter('estados', ['borrador', 'negociacion', 'entregado'])
+            ->getQuery()
+            ->getSingleResult();
+
+        return [
+            'total' => (int) ($resultado['total'] ?? 0),
+            'pendientesEnvio' => (int) ($resultado['pendientesEnvio'] ?? 0),
+            'esperandoRespuesta' => (int) ($resultado['esperandoRespuesta'] ?? 0),
+            'negociacion' => (int) ($resultado['negociacion'] ?? 0),
+        ];
+    }
+
+    /** @return Documento[] */
+    public function findPresupuestosComerciales(?string $busqueda = null): array
+    {
+        $qb = $this->createQueryBuilder('d')
+            ->leftJoin('d.cliente', 'c')->addSelect('c')
+            ->leftJoin('d.proyecto', 'p')->addSelect('p')
+            ->addSelect("CASE WHEN d.estadoComercial = 'entregado' THEN 0 ELSE 1 END AS HIDDEN prioridadComercial")
+            ->andWhere('d.tipoDocumento = :tipo')
+            ->andWhere('d.estadoComercial IN (:estados)')
+            ->setParameter('tipo', 'presupuesto')
+            ->setParameter('estados', ['borrador', 'negociacion', 'entregado'])
+            ->addOrderBy('prioridadComercial', 'ASC')
+            ->addOrderBy('d.creadoEn', 'DESC');
+
+        $busqueda = trim((string) $busqueda);
+        if ($busqueda !== '') {
+            $qb->andWhere($qb->expr()->orX(
+                'LOWER(c.nombreCl) LIKE :busqueda',
+                'LOWER(c.apellidosCl) LIKE :busqueda',
+                "LOWER(CONCAT(CONCAT(COALESCE(c.nombreCl, ''), ' '), COALESCE(c.apellidosCl, ''))) LIKE :busqueda",
+                'LOWER(c.direccionCl) LIKE :busqueda',
+                'LOWER(c.ciudadCl) LIKE :busqueda',
+                'LOWER(c.telefono1Cl) LIKE :busqueda',
+                'LOWER(c.telefono2Cl) LIKE :busqueda',
+                'LOWER(c.emailCl) LIKE :busqueda',
+                'LOWER(p.nombre) LIKE :busqueda',
+                'LOWER(p.direccionObraExtraida) LIKE :busqueda',
+                'LOWER(d.serie) LIKE :busqueda',
+                "CONCAT('', d.numero) LIKE :busqueda"
+            ))
+            ->setParameter('busqueda', '%' . mb_strtolower($busqueda) . '%');
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
     public function countFacturasPendientesCobro(): int
     {
         return (int) $this->createQueryBuilder('d')
@@ -322,6 +386,19 @@ class DocumentoRepository extends ServiceEntityRepository
             ->setParameter('fechaHasta', $fechaHasta)
             ->orderBy('d.fechaEmision', 'ASC')
             ->addOrderBy('d.numero', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** @return array<int, \App\Entity\Documento> */
+    public function findTicketsRecientes(int $limite = 10): array
+    {
+        return $this->createQueryBuilder('d')
+            ->andWhere('d.tipoDocumento IN (:tipos)')
+            ->setParameter('tipos', ['ticket', 'ticket_rectificativo'])
+            ->orderBy('d.fechaEmision', 'DESC')
+            ->addOrderBy('d.numero', 'DESC')
+            ->setMaxResults(max(1, $limite))
             ->getQuery()
             ->getResult();
     }

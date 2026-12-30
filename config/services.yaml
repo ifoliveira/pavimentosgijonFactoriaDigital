@@ -245,6 +245,14 @@ services:
         arguments:
             $dedupeSeconds: '%web_presupuesto.visualizacion_dedupe_seconds%'
 
+    App\Repository\HistoricoDocumentoRepository:
+        arguments:
+            $connection: '@doctrine.dbal.historico_connection'
+
+    App\Service\Historico\HistoricoPdfService:
+        arguments:
+            $ticketsDir: '%ticketsDir%'
+
     
     #App\EventListener\ExceptionListener:
     #    tags:

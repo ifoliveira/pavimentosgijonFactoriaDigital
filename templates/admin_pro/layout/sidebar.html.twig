@@ -1,9 +1,22 @@
-<aside class="left-sidebar">
+<aside id="admin-menu" class="left-sidebar">
         <!-- Sidebar scroll-->
         <div class="scroll-sidebar">
           <!-- Sidebar navigation-->
           <nav class="sidebar-nav">
             <ul id="sidebarnav">
+              {% if is_granted('ROLE_OPERATIVO') and not is_granted('ROLE_ADMIN') %}
+              <li class="sidebar-item admin-operativo-menu-toggle-item">
+                  <a href="#"
+                     class="sidebar-link waves-effect waves-dark"
+                     data-operativo-menu-toggle
+                     aria-controls="sidebarnav"
+                     aria-expanded="false"
+                     title="Mostrar menú">
+                      <i class="mdi mdi-menu" aria-hidden="true"></i>
+                      <span class="hide-menu" data-operativo-menu-label>Mostrar menú</span>
+                  </a>
+              </li>
+              {% endif %}
               <!-- User Profile-->
               <li class="nav-small-cap">
                 <i class="mdi mdi-dots-horizontal"></i>
@@ -45,6 +58,12 @@
                               <span class="hide-menu">Consultar Facturas</span>
                           </a>
                       </li>
+                      <li class="sidebar-item">
+                          <a href="{{ path('historico_facturacion_index') }}" class="sidebar-link{{ app.request.attributes.get('_route') starts with 'historico_facturacion_' ? ' active' : '' }}">
+                              <i class="mdi mdi-history"></i>
+                              <span class="hide-menu">Histórico de facturación</span>
+                          </a>
+                      </li>
 
 
                     </ul>
@@ -52,7 +71,7 @@
 
                 </li>
               <li class="sidebar-item">
-                    <a class="sidebar-link waves-effect waves-dark" href="{{ path('admin_comercial_presupuestos') }}">
+                    <a class="sidebar-link waves-effect waves-dark{{ app.request.attributes.get('_route') == 'admin_comercial_presupuestos' ? ' active' : '' }}" href="{{ path('admin_comercial_presupuestos') }}">
                       <i data-feather="check-square" class="feather-icon"></i>
                       <span class="hide-menu">Presupuestos pendientes</span>
                     </a>
@@ -78,6 +97,7 @@
                               <li class="sidebar-item"><a href="{{ path('uploadBank') }}" class="sidebar-link"><i class="mdi mdi-database-plus"></i><span class="hide-menu">Insertar</span></a></li>
                               <li class="sidebar-item"><a href="{{ path('banco_index') }}" class="sidebar-link"><i class="mdi mdi-book-open-page-variant"></i><span class="hide-menu"> Consultar</span></a></li>
                               <li class="sidebar-item"><a href="{{ path('forecast_index') }}" class="sidebar-link"><i class="mdi mdi-link-variant"></i><span class="hide-menu">Conciliar</span></a></li>
+                              <li class="sidebar-item"><a href="{{ path('forecast_cobros_pendientes') }}" class="sidebar-link"><i class="mdi mdi-cash-clock"></i><span class="hide-menu">Cobros por conciliar</span></a></li>
                           </ul>
                       </li>
 

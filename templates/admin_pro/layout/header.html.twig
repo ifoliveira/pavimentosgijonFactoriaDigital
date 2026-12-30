@@ -11,14 +11,46 @@
 
         </div>
 
-        <div class="app-header-actions">
-            <a href="{{ path('efectivo_index') }}#salida-caja" class="btn btn-warning app-header-button app-caja" title="Abrir caja y registrar una salida">
-                <i class="ti-wallet" aria-hidden="true"></i>
-                <span>Caja</span>
-            </a>
-            <a href="{{ path('app_proyecto_new') }}" class="btn btn-primary app-header-button app-new-project">
-                <i class="ti-plus" aria-hidden="true"></i>
-                <span>Nuevo Proyecto</span>
+        <nav class="app-header-actions app-quick-nav" aria-label="Accesos directos">
+                <a href="{{ path('admin_proyectos_pendientes') }}"
+                   class="app-quick-link app-quick-link--projects{{ app.request.attributes.get('_route') starts with 'admin_proyecto_pendiente' or app.request.attributes.get('_route') == 'admin_proyectos_pendientes' ? ' is-active' : '' }}"
+                   title="Obras pendientes">
+                    <span class="app-quick-link__icon"><i class="ti-clipboard" aria-hidden="true"></i></span>
+                    <span class="app-quick-link__label">Obras pendientes</span>
+                </a>
+                <a href="{{ path('admin_dashboard_presupuestos') }}"
+                   class="app-quick-link app-quick-link--pipeline{{ app.request.attributes.get('_route') == 'admin_dashboard_presupuestos' ? ' is-active' : '' }}"
+                   title="Presupuestos en curso">
+                    <span class="app-quick-link__icon"><i class="ti-layout-list-thumb" aria-hidden="true"></i></span>
+                    <span class="app-quick-link__label">Presupuestos en curso</span>
+                </a>
+                <a href="{{ path('app_presupuesto_new') }}"
+                   class="app-quick-link app-quick-link--budget{{ app.request.attributes.get('_route') == 'app_presupuesto_new' ? ' is-active' : '' }}"
+                   title="Nuevo presupuesto">
+                    <span class="app-quick-link__icon"><i class="ti-file" aria-hidden="true"></i></span>
+                    <span class="app-quick-link__label">Nuevo presupuesto</span>
+                </a>
+                <a href="{{ path('admin_dashboard_tickets') }}"
+                   class="app-quick-link app-quick-link--tickets{{ app.request.attributes.get('_route') == 'admin_dashboard_tickets' ? ' is-active' : '' }}"
+                   title="Actividad de tickets">
+                    <span class="app-quick-link__icon"><i class="ti-receipt" aria-hidden="true"></i></span>
+                    <span class="app-quick-link__label">Actividad de tickets</span>
+                </a>
+                <a href="{{ path('admin_obras_finalizadas') }}"
+                   class="app-quick-link app-quick-link--finished{{ app.request.attributes.get('_route') == 'admin_obras_finalizadas' ? ' is-active' : '' }}"
+                   title="Obras finalizadas">
+                    <span class="app-quick-link__icon"><i class="ti-check-box" aria-hidden="true"></i></span>
+                    <span class="app-quick-link__label">Obras finalizadas</span>
+                </a>
+        </nav>
+
+        <div class="app-session-actions" aria-label="Sesión">
+            <a href="{{ path('app_logout') }}"
+               class="app-logout-link"
+               title="Cerrar sesión"
+               aria-label="Cerrar sesión">
+                <i class="ti-power-off" aria-hidden="true"></i>
+                <span>Cerrar sesión</span>
             </a>
         </div>
 

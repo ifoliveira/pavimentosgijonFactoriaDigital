@@ -162,6 +162,11 @@ class FacturaProveedorLinea
         orphanRemoval: true
     )]
     private Collection $asignaciones;    
+
+    public function __construct()
+    {
+        $this->asignaciones = new ArrayCollection();
+    }
         
     // -------------------------------------------------------------------------
     // GETTERS / SETTERS

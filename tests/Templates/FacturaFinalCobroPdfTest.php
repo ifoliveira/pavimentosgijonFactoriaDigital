@@ -11,6 +11,34 @@ use Twig\Environment;
 
 final class FacturaFinalCobroPdfTest extends KernelTestCase
 {
+    public function testCabecerasYNotaFiscalCambianSoloEnFacturas(): void
+    {
+        self::bootKernel();
+        $twig = self::getContainer()->get(Environment::class);
+
+        $factura = (new Documento())->setTipoDocumento('factura');
+        $htmlFactura = $twig->render('documento/pdf-clasico.html.twig', [
+            'documento' => $factura, 'iva' => '21 %', 'logoPath' => '',
+        ]);
+        $textoFactura = preg_replace('/\s+/u', ' ', strip_tags($htmlFactura));
+
+        self::assertStringContainsString('Precio unit. sin IVA', $textoFactura);
+        self::assertStringContainsString('Importe sin IVA', $textoFactura);
+        self::assertStringNotContainsString('Los importes incluyen IVA al tipo vigente indicado', $textoFactura);
+
+        $presupuesto = (new Documento())->setTipoDocumento('presupuesto');
+        $htmlPresupuesto = $twig->render('documento/pdf-clasico.html.twig', [
+            'documento' => $presupuesto, 'iva' => '21 %', 'logoPath' => '',
+        ]);
+        $textoPresupuesto = preg_replace('/\s+/u', ' ', strip_tags($htmlPresupuesto));
+
+        self::assertStringContainsString('Precio', $textoPresupuesto);
+        self::assertStringContainsString('Subtotal', $textoPresupuesto);
+        self::assertStringContainsString('Los precios incluyen IVA al tipo vigente indicado', $textoPresupuesto);
+        self::assertStringNotContainsString('Precio unit. sin IVA', $textoPresupuesto);
+        self::assertStringNotContainsString('Importe sin IVA', $textoPresupuesto);
+    }
+
     /** @dataProvider saldos */
     public function testPdfSoloDescuentaCobrosDeLaFactura(
         string $cobradoFactura,

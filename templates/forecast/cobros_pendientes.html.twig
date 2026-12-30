@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cobros pendientes de conciliación{% endblock %}
+{% block cabecera %}Tesorería · Cobros pendientes{% endblock %}
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('forecast_index') }}">Conciliación bancaria</a></li>
+    <li class="breadcrumb-item active">Cobros pendientes</li>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Dinero cobrado pendiente de banco</h2>
+            <p class="text-muted mb-0">Cobros no efectivos registrados que todavía no están vinculados a un movimiento bancario.</p>
+        </div>
+        <a href="{{ path('forecast_index') }}" class="btn btn-primary"><i class="mdi mdi-link-variant"></i> Abrir conciliador</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Cobros pendientes</div><div class="fs-3 fw-bold">{{ resumen.numero }}</div>
+            <small class="text-muted">{{ resumen.incidencias }} con más de 30 días</small>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Pagado por clientes</div><div class="fs-3 fw-bold text-success">{{ resumen.bruto|format_currency('EUR', locale='es') }}</div>
+            <small class="text-muted">Importe bruto</small>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Esperado en banco</div><div class="fs-3 fw-bold">{{ resumen.neto|format_currency('EUR', locale='es') }}</div>
+            <small class="text-muted">Después de comisiones registradas</small>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Comisiones previstas</div><div class="fs-3 fw-bold text-warning">{{ resumen.comisiones|format_currency('EUR', locale='es') }}</div>
+            <small class="text-muted">Diferencia bruto/neto registrada</small>
+        </div></div></div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-5"><label for="buscarCobro" class="form-label">Buscar</label><input id="buscarCobro" class="form-control" placeholder="Cliente, proyecto, documento o referencia..."></div>
+                <div class="col-sm-6 col-lg-3"><label for="filtroMetodo" class="form-label">Método</label><select id="filtroMetodo" class="form-select"><option value="">Todos</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="bizum">Bizum</option><option value="financiacion">Financiación</option></select></div>
+                <div class="col-sm-6 col-lg-3"><label for="filtroAntiguedad" class="form-label">Antigüedad</label><select id="filtroAntiguedad" class="form-select"><option value="">Todas</option><option value="0-3">0–3 días</option><option value="4-7">4–7 días</option><option value="8-30">8–30 días</option><option value="+30">Más de 30 días</option></select></div>
+                <div class="col-lg-1"><button id="limpiarFiltros" class="btn btn-outline-secondary w-100" type="button" title="Limpiar filtros"><i class="mdi mdi-filter-remove"></i></button></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3 small">
+                <span class="badge bg-light text-dark">0–3 días: {{ resumen.tramos['0-3'] }}</span>
+                <span class="badge bg-light text-dark">4–7 días: {{ resumen.tramos['4-7'] }}</span>
+                <span class="badge bg-warning text-dark">8–30 días: {{ resumen.tramos['8-30'] }}</span>
+                <span class="badge bg-danger">+30 días: {{ resumen.tramos['+30'] }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Fecha / antigüedad</th><th>Cliente y origen</th><th>Método / referencia</th><th class="text-end">Bruto</th><th class="text-end">Neto esperado</th><th>Estado</th><th></th></tr></thead>
+                <tbody id="tablaCobros">
+                {% for cobro in cobros %}
+                    <tr class="cobro-pendiente" data-metodo="{{ cobro.metodo }}" data-tramo="{{ cobro.tramo }}" data-busqueda="{{ (cobro.cliente ~ ' ' ~ cobro.concepto ~ ' ' ~ (cobro.referencia ?? '') ~ ' ' ~ cobro.metodo)|lower|e('html_attr') }}">
+                        <td><div class="fw-semibold">{{ cobro.fecha ? cobro.fecha|date('d/m/Y') : 'Sin fecha' }}</div><small class="text-muted">hace {{ cobro.dias }} {{ cobro.dias == 1 ? 'día' : 'días' }}</small></td>
+                        <td><div class="fw-semibold">{{ cobro.cliente }}</div><small class="text-muted">{{ cobro.concepto }} · {{ cobro.origen|capitalize }}</small></td>
+                        <td><span class="badge bg-light text-dark text-capitalize">{{ cobro.metodo }}</span>{% if cobro.referencia %}<div class="small text-muted mt-1">{{ cobro.referencia }}</div>{% endif %}</td>
+                        <td class="text-end fw-semibold">{{ cobro.bruto|format_currency('EUR', locale='es') }}</td>
+                        <td class="text-end"><div class="fw-semibold">{{ cobro.neto|format_currency('EUR', locale='es') }}</div>{% if cobro.comision != 0 %}<small class="text-warning">Comisión {{ cobro.comision|format_currency('EUR', locale='es') }}</small>{% endif %}</td>
+                        <td>
+                            {% if cobro.estado == 'incidencia' %}<span class="badge bg-danger">Incidencia</span>
+                            {% elseif cobro.estado == 'revisar' %}<span class="badge bg-warning text-dark">Revisar</span>
+                            {% else %}<span class="badge bg-info text-dark">Pendiente</span>{% endif %}
+                        </td>
+                        <td class="text-end"><a href="{{ path('forecast_index') }}" class="btn btn-sm btn-outline-primary">Buscar en banco</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">No hay cobros pendientes de conciliación.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div id="sinResultados" class="text-center text-muted py-5 d-none">No hay cobros que coincidan con los filtros.</div>
+        <div class="card-footer bg-white text-muted small">Actualizado {{ actualizadoEn|date('d/m/Y H:i') }}. Un cobro desaparece de esta lista cuando queda vinculado a banco.</div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const buscar = document.getElementById('buscarCobro');
+    const metodo = document.getElementById('filtroMetodo');
+    const antiguedad = document.getElementById('filtroAntiguedad');
+    const filas = Array.from(document.querySelectorAll('.cobro-pendiente'));
+    const sinResultados = document.getElementById('sinResultados');
+    function filtrar() {
+        const texto = buscar.value.trim().toLocaleLowerCase('es');
+        let visibles = 0;
+        filas.forEach(function (fila) {
+            const mostrar = (!texto || fila.dataset.busqueda.includes(texto)) && (!metodo.value || fila.dataset.metodo === metodo.value) && (!antiguedad.value || fila.dataset.tramo === antiguedad.value);
+            fila.classList.toggle('d-none', !mostrar); if (mostrar) visibles++;
+        });
+        sinResultados.classList.toggle('d-none', visibles > 0 || filas.length === 0);
+    }
+    buscar.addEventListener('input', filtrar); metodo.addEventListener('change', filtrar); antiguedad.addEventListener('change', filtrar);
+    document.getElementById('limpiarFiltros').addEventListener('click', function () { buscar.value = ''; metodo.value = ''; antiguedad.value = ''; filtrar(); });
+});
+</script>
+{% endblock %}

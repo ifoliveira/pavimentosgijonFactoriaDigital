@@ -37,7 +37,7 @@
 {# ----------------------------------------------------------------
    BODY
 ---------------------------------------------------------------- #}
-<body>
+<body class="admin-shell{% if is_granted('ROLE_OPERATIVO') and not is_granted('ROLE_ADMIN') %} admin-operativo-shell admin-operativo-menu-hidden{% endif %}">
 
     {# Preloader #}
     <div class="preloader">
@@ -116,5 +116,34 @@
     {% block jscustom %}{% endblock %}
 
     {% block offcanvas %}{% endblock %}
+
+    <script>
+        (function () {
+            const toggle = document.querySelector('[data-operativo-menu-toggle]');
+            if (!toggle) {
+                return;
+            }
+
+            const body = document.body;
+
+            toggle.addEventListener('click', function (event) {
+                event.preventDefault();
+                const menuHidden = body.classList.toggle('admin-operativo-menu-hidden');
+                const icon = toggle.querySelector('i');
+                const label = toggle.querySelector('[data-operativo-menu-label]');
+                toggle.setAttribute('aria-expanded', menuHidden ? 'false' : 'true');
+                toggle.setAttribute('title', menuHidden ? 'Mostrar menú' : 'Ocultar menú');
+
+                if (icon) {
+                    icon.classList.toggle('mdi-menu', menuHidden);
+                    icon.classList.toggle('mdi-close', !menuHidden);
+                }
+
+                if (label) {
+                    label.textContent = menuHidden ? 'Mostrar menú' : 'Ocultar menú';
+                }
+            });
+        }());
+    </script>
 </body>
 </html>

@@ -7,7 +7,6 @@ use App\Entity\Documento;
 use App\Entity\DocumentoLinea;
 use App\Repository\ClientesRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use App\Repository\ProyectoRepository;
 use App\Repository\DocumentoRepository;
 
 class DocumentoCabeceraService
@@ -15,7 +14,6 @@ class DocumentoCabeceraService
     public function __construct(
         private DocumentoRepository $documentoRepository,
         private ClientesRepository $clientesRepository,
-        private ProyectoRepository $proyectoRepository,
         private EntityManagerInterface $em
     ) {
     }
@@ -28,25 +26,53 @@ class DocumentoCabeceraService
             throw new \RuntimeException('Documento no encontrado.');
         }
 
-        $cliente = null;
-        if (!empty($data['clienteId'])) {
+        $cliente = $documento->getCliente();
+        if (($data['modoCliente'] ?? null) === 'nuevo') {
+            $datosNuevoCliente = is_array($data['nuevoCliente'] ?? null) ? $data['nuevoCliente'] : [];
+            $nombre = trim((string) ($datosNuevoCliente['nombre'] ?? ''));
+            if ($nombre === '') {
+                throw new \RuntimeException('El nombre del nuevo cliente es obligatorio.');
+            }
+
+            $cliente = (new Clientes())
+                ->setNombreCl($nombre)
+                ->setApellidosCl($this->textoOpcional($datosNuevoCliente['apellidos'] ?? null))
+                ->setTelefono1Cl($this->textoOpcional($datosNuevoCliente['telefono1'] ?? null))
+                ->setTelefono2Cl($this->textoOpcional($datosNuevoCliente['telefono2'] ?? null))
+                ->setDireccionCl($this->textoOpcional($datosNuevoCliente['direccion'] ?? null))
+                ->setCiudadCl($this->textoOpcional($datosNuevoCliente['ciudad'] ?? null))
+                ->setEmailCl($this->textoOpcional($datosNuevoCliente['email'] ?? null));
+            $this->em->persist($cliente);
+        } elseif (!empty($data['clienteId'])) {
             $cliente = $this->clientesRepository->find($data['clienteId']);
             if (!$cliente) {
                 throw new \RuntimeException('Cliente no encontrado.');
             }
-        }
-
-        $proyecto = null;
-        if (!empty($data['proyectoId'])) {
-            $proyecto = $this->proyectoRepository->find($data['proyectoId']);
-            if (!$proyecto) {
-                throw new \RuntimeException('Proyecto no encontrado.');
-            }
+        } elseif (!$cliente instanceof Clientes) {
+            throw new \RuntimeException('Selecciona un cliente o crea uno nuevo.');
         }
 
         $documento->setCliente($cliente);
-        $documento->setProyecto($proyecto);
-        $documento->setNotas($data['notas'] ?? null);
+        if (array_key_exists('notas', $data)) {
+            $documento->setNotas($data['notas']);
+        }
+
+        if ($cliente instanceof Clientes && isset($data['cliente']) && is_array($data['cliente'])) {
+            $datosCliente = $data['cliente'];
+            $nombre = trim((string) ($datosCliente['nombre'] ?? ''));
+            if ($nombre === '') {
+                throw new \RuntimeException('El nombre del cliente es obligatorio.');
+            }
+
+            $cliente
+                ->setNombreCl($nombre)
+                ->setApellidosCl($this->textoOpcional($datosCliente['apellidos'] ?? null))
+                ->setTelefono1Cl($this->textoOpcional($datosCliente['telefono1'] ?? null))
+                ->setTelefono2Cl($this->textoOpcional($datosCliente['telefono2'] ?? null))
+                ->setDireccionCl($this->textoOpcional($datosCliente['direccion'] ?? null))
+                ->setCiudadCl($this->textoOpcional($datosCliente['ciudad'] ?? null))
+                ->setEmailCl($this->textoOpcional($datosCliente['email'] ?? null));
+        }
 
         // Al identificar desde el presupuesto una obra que aún no tenía
         // cliente, mantenemos ambos registros alineados. No sobrescribimos
@@ -62,5 +88,12 @@ class DocumentoCabeceraService
         }
 
         $this->em->flush();
+    }
+
+    private function textoOpcional(mixed $valor): ?string
+    {
+        $texto = trim((string) $valor);
+
+        return $texto === '' ? null : $texto;
     }
 }

@@ -1,41 +1,103 @@
-{# Las referencias se toman del texto guardado al emitir la factura, no de datos actuales del proyecto. #}
-{% set referenciasAnticipos = [] %}
-{% for linea in documento.lineas|filter(linea => linea.origenLinea == 'descuento_anticipo') %}
-    {% set referencia = linea.descripcion|split(' — ')|first|replace({'Descuento anticipo ': ''}) %}
-    {% if referencia and referencia not in referenciasAnticipos %}
-        {% set referenciasAnticipos = referenciasAnticipos|merge([referencia]) %}
-    {% endif %}
-{% endfor %}
 <div class="resumen-economico-fiscal" style="page-break-inside: avoid; margin-top: 8px; padding: 8px 12px; border: 1px solid #666; color: #111;">
     <div style="font-size: 11px; font-weight: bold; margin-bottom: 5px;">Resumen económico y fiscal</div>
     <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+        {% if resumenFiscal %}
+            <tr>
+                <td colspan="2" style="padding: 5px 0 3px; font-weight: bold; border-bottom: 1px solid #ccc;">1. Importe total de la reforma</td>
+            </tr>
+            {% for grupo in resumenFiscal.reforma.grupos %}
+                <tr>
+                    <td style="padding: 3px 0;">Base imponible al {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                    <td style="text-align: right; white-space: nowrap;">{{ grupo.base|number_format(2, ',', '.') }} €</td>
+                </tr>
+                <tr>
+                    <td style="padding: 3px 0;">Cuota de IVA {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                    <td style="text-align: right; white-space: nowrap;">{{ grupo.iva|number_format(2, ',', '.') }} €</td>
+                </tr>
+            {% endfor %}
+            <tr style="font-weight: bold;">
+                <td style="padding: 4px 0;">Total de la reforma con IVA</td>
+                <td style="text-align: right; white-space: nowrap;">{{ resumenFiscal.reforma.total|number_format(2, ',', '.') }} €</td>
+            </tr>
+
+            <tr>
+                <td colspan="2" style="padding: 7px 0 3px; font-weight: bold; border-bottom: 1px solid #ccc;">2. Anticipos previamente facturados</td>
+            </tr>
+            {% if resumenFiscal.anticipos.referencias %}
+                <tr>
+                    <td colspan="2" style="padding: 3px 0; font-size: 9px; color: #444;">Facturas: {{ resumenFiscal.anticipos.referencias|join(', ') }}</td>
+                </tr>
+                {% for grupo in resumenFiscal.anticipos.grupos %}
+                    <tr>
+                        <td style="padding: 3px 0;">Base imponible al {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                        <td style="text-align: right; white-space: nowrap;">{{ grupo.base|number_format(2, ',', '.') }} €</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 3px 0;">Cuota de IVA {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                        <td style="text-align: right; white-space: nowrap;">{{ grupo.iva|number_format(2, ',', '.') }} €</td>
+                    </tr>
+                {% endfor %}
+                <tr style="font-weight: bold;">
+                    <td style="padding: 4px 0;">Total de anticipos</td>
+                    <td style="text-align: right; white-space: nowrap;">{{ resumenFiscal.anticipos.total|number_format(2, ',', '.') }} €</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="2" style="padding: 3px 0; color: #444;">No existen anticipos facturados.</td></tr>
+            {% endif %}
+
+            <tr>
+                <td colspan="2" style="padding: 7px 0 3px; font-weight: bold; border-bottom: 1px solid #ccc;">3. Importe de esta factura</td>
+            </tr>
+            {% for grupo in resumenFiscal.factura.grupos %}
+                <tr>
+                    <td style="padding: 3px 0;">Base imponible al {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                    <td style="text-align: right; white-space: nowrap;">{{ grupo.base|number_format(2, ',', '.') }} €</td>
+                </tr>
+                <tr>
+                    <td style="padding: 3px 0;">Cuota de IVA {{ grupo.tipo|number_format(0, ',', '.') }} %</td>
+                    <td style="text-align: right; white-space: nowrap;">{{ grupo.iva|number_format(2, ',', '.') }} €</td>
+                </tr>
+            {% endfor %}
+            <tr style="font-weight: bold;">
+                <td style="padding: 4px 0;">Total de esta factura final</td>
+                <td style="text-align: right; white-space: nowrap;">{{ resumenFiscal.factura.total|number_format(2, ',', '.') }} €</td>
+            </tr>
+        {% else %}
+            {% set referenciasAnticipos = [] %}
+            {% for linea in documento.lineas|filter(linea => linea.origenLinea == 'descuento_anticipo') %}
+                {% set referencia = linea.descripcion|split(' — ')|first|replace({'Descuento anticipo ': ''}) %}
+                {% if referencia and referencia not in referenciasAnticipos %}
+                    {% set referenciasAnticipos = referenciasAnticipos|merge([referencia]) %}
+                {% endif %}
+            {% endfor %}
+            <tr>
+                <td style="padding: 4px 0; font-weight: bold;">Precio total de la reforma, IVA incluido</td>
+                <td style="padding: 4px 0; text-align: right; white-space: nowrap; font-weight: bold;">{{ resumenObra.totalObra|number_format(2, ',', '.') }} €</td>
+            </tr>
+            <tr>
+                <td style="padding: 4px 0;">Anticipos facturados y abonados{% if referenciasAnticipos %}<br> <span style="font-size: 9px; color: #444;">Facturas: {{ referenciasAnticipos|join(', ') }}</span>{% endif %}</td>
+                <td style="text-align: right; white-space: nowrap;">−{{ resumenObra.anticipos|number_format(2, ',', '.') }} €</td>
+            </tr>
+            <tr>
+                <td style="padding: 5px 0 3px; border-top: 1px solid #ccc;">Base imponible de esta factura</td>
+                <td style="padding-top: 5px; border-top: 1px solid #ccc; text-align: right; white-space: nowrap;">{{ documento.baseImponible|number_format(2, ',', '.') }} €</td>
+            </tr>
+            <tr>
+                <td style="padding: 3px 0;">IVA {{ iva }} de esta factura</td>
+                <td style="text-align: right; white-space: nowrap;">{{ documento.totalIva|number_format(2, ',', '.') }} €</td>
+            </tr>
+            <tr style="font-weight: bold;">
+                <td style="padding: 4px 0;">Total de esta factura final</td>
+                <td style="text-align: right; white-space: nowrap;">{{ documento.total|number_format(2, ',', '.') }} €</td>
+            </tr>
+        {% endif %}
         <tr>
-            <td style="padding: 4px 0; font-weight: bold;">Precio total de la reforma, IVA incluido</td>
-            <td style="padding: 4px 0; text-align: right; white-space: nowrap; font-weight: bold;">{{ resumenObra.totalObra|number_format(2, ',', '.') }} €</td>
-        </tr>
-        <tr>
-            <td style="padding: 4px 0;">Anticipos facturados y abonados{% if referenciasAnticipos %}<br> <span style="font-size: 9px; color: #444;">Facturas: {{ referenciasAnticipos|join(', ') }}</span>{% endif %}</td>
-            <td style="text-align: right; white-space: nowrap;">−{{ resumenObra.anticipos|number_format(2, ',', '.') }} €</td>
-        </tr>
-        <tr>
-            <td style="padding: 5px 0 3px; border-top: 1px solid #ccc;">Base imponible de esta factura</td>
-            <td style="padding-top: 5px; border-top: 1px solid #ccc; text-align: right; white-space: nowrap;">{{ documento.baseImponible|number_format(2, ',', '.') }} €</td>
-        </tr>
-        <tr>
-            <td style="padding: 3px 0;">IVA {{ iva }} de esta factura</td>
-            <td style="text-align: right; white-space: nowrap;">{{ documento.totalIva|number_format(2, ',', '.') }} €</td>
-        </tr>
-        <tr style="font-weight: bold;">
-            <td style="padding: 4px 0;">Total de esta factura final</td>
-            <td style="text-align: right; white-space: nowrap;">{{ documento.total|number_format(2, ',', '.') }} €</td>
-        </tr>
-        <tr>
-            <td style="padding: 4px 0;">Pagos posteriores imputados a esta factura</td>
-            <td style="text-align: right; white-space: nowrap;">{{ documento.totalCobrado|number_format(2, ',', '.') }} €</td>
+            <td style="padding: 6px 0 4px; border-top: 1px solid #666;">Pagos posteriores imputados a esta factura</td>
+            <td style="padding-top: 6px; border-top: 1px solid #666; text-align: right; white-space: nowrap;">{{ documento.totalCobrado|number_format(2, ',', '.') }} €</td>
         </tr>
         <tr style="font-size: 12px; font-weight: bold;">
-            <td style="padding: 5px 0 0; border-top: 1px solid #666;">Pendiente de pago</td>
-            <td style="padding: 5px 0 0; border-top: 1px solid #666; text-align: right; white-space: nowrap;">{{ resumenObra.pendiente|number_format(2, ',', '.') }} €</td>
+            <td style="padding: 5px 0 0;">Pendiente de pago</td>
+            <td style="padding: 5px 0 0; text-align: right; white-space: nowrap;">{{ resumenObra.pendiente|number_format(2, ',', '.') }} €</td>
         </tr>
     </table>
 </div>

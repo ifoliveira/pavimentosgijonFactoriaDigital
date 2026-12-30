@@ -15,6 +15,7 @@ use App\Service\Proyecto\ProyectoCalculatorService;
 use App\Service\Proyecto\ProyectoService;
 use App\Service\Documento\DocumentoEstadoService;
 use App\Service\Stock\StockReservaService;
+use App\Service\ForecastHandlerService;
 
 class DocumentoEstadoService
 {
@@ -25,6 +26,7 @@ class DocumentoEstadoService
         private DocumentoCalculatorService $documentoCalculatorService,
         private ProyectoCalculatorService $proyectoCalculatorService,
         private StockReservaService $stockReservaService,
+        private ForecastHandlerService $forecastHandlerService,
     ) {
     }
 
@@ -146,6 +148,8 @@ class DocumentoEstadoService
     private function crearGastosPrevistos(Documento $presupuesto): void
     {
         $proyecto = $presupuesto->getProyecto();
+        $fechaServicios = \DateTimeImmutable::createFromInterface($presupuesto->getFechaAceptacion())
+            ->modify('+45 days');
 
         foreach ($presupuesto->getLineas() as $linea) {
             $costeUnitario = (float) $linea->getCosteUnitario();
@@ -155,6 +159,7 @@ class DocumentoEstadoService
 
             $importe = number_format($costeUnitario * (float) $linea->getCantidad(), 2, '.', '');
             $descripcion = trim((string) $linea->getDescripcion());
+            $esServicio = in_array($linea->getTipoLinea(), ['servicio', 'mano_obra'], true);
             $gasto = new ProyectoGasto();
             $gasto->setDocumento($presupuesto);
             // Previsión editable que podrá asociarse después a una factura de proveedor.
@@ -165,14 +170,24 @@ class DocumentoEstadoService
                 default => 'varios',
             });
             $gasto->setConcepto(mb_substr($descripcion !== '' ? $descripcion : 'Concepto del presupuesto', 0, 255));
-            $gasto->setFechaPrevista(new \DateTime());
+            $gasto->setFechaPrevista($esServicio ? $fechaServicios : new \DateTime());
             $gasto->setBasePrevista($importe);
             $gasto->setImportePrevisto($importe);
-            // El coste es sin IVA; todavía no conocemos el impuesto de compra ni el vencimiento.
-            $gasto->setGeneraForecast(false);
-            $gasto->setNotas("Generado al aceptar el presupuesto. Coste previsto sin IVA.\n" . $descripcion);
+            if ($esServicio) {
+                $iva = round((float) $importe * 0.21, 2);
+                $gasto->setTipoIvaPrevisto('21.00');
+                $gasto->setIvaPrevisto(number_format($iva, 2, '.', ''));
+                $gasto->setImportePrevisto(number_format((float) $importe + $iva, 2, '.', ''));
+            }
+            $gasto->setGeneraForecast($esServicio);
+            $gasto->setNotas(($esServicio
+                ? "Generado al aceptar el presupuesto. Previsión con IVA del 21 %.\n"
+                : "Generado al aceptar el presupuesto. Coste previsto sin IVA.\n") . $descripcion);
             $proyecto->addGasto($gasto);
             $this->em->persist($gasto);
+            if ($esServicio) {
+                $this->forecastHandlerService->sincronizarForecastSiProcede($gasto);
+            }
         }
     }
 

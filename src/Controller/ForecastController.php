@@ -50,7 +50,8 @@ class ForecastController extends AbstractController
     public function index(
         ForecastRepository $forecastRepository,
         BancoRepository $bancoRepository,
-        DocumentoCobroRepository $documentoCobroRepository
+        DocumentoCobroRepository $documentoCobroRepository,
+        ProyectoCobroRepository $proyectoCobroRepository
     ): Response {
 
         return $this->render('forecast/conciliar.html.twig', [
@@ -69,7 +70,73 @@ class ForecastController extends AbstractController
                 $forecastRepository->count([
                     'estadoFr' => 'P'
                 ]),
-            'totalCobrosPendientes' => $documentoCobroRepository->countPendientesConciliacion(),
+            'totalCobrosPendientes' =>
+                $documentoCobroRepository->countPendientesConciliacion()
+                + $proyectoCobroRepository->countPendientesConciliacion(),
+        ]);
+    }
+
+    #[Route('/cobros-pendientes', name: 'forecast_cobros_pendientes', methods: ['GET'])]
+    public function cobrosPendientes(
+        DocumentoCobroRepository $documentoCobroRepository,
+        ProyectoCobroRepository $proyectoCobroRepository
+    ): Response {
+        $hoy = new \DateTimeImmutable('today');
+        $filas = [];
+
+        foreach ($documentoCobroRepository->findPendientesConciliacion() as $cobro) {
+            $documento = $cobro->getDocumento();
+            $filas[] = $this->normalizarCobroPendiente(
+                'documento',
+                $cobro->getId(),
+                $cobro->getFecha(),
+                $cobro->getMetodo(),
+                (float) $cobro->getImporteBruto(),
+                (float) $cobro->getImporteNeto(),
+                (float) $cobro->getImporteRecargo(),
+                $cobro->getReferencia(),
+                $documento?->getCliente()?->getNombreCl(),
+                $documento ? 'Documento '.$documento->getNumeroFormateado() : 'Documento',
+                $hoy
+            );
+        }
+
+        foreach ($proyectoCobroRepository->findPendientesConciliacion() as $cobro) {
+            $proyecto = $cobro->getProyecto();
+            $filas[] = $this->normalizarCobroPendiente(
+                'proyecto',
+                $cobro->getId(),
+                $cobro->getFecha(),
+                $cobro->getMetodo(),
+                (float) $cobro->getImporteBruto(),
+                (float) $cobro->getImporteNeto(),
+                (float) $cobro->getImporteRecargo(),
+                $cobro->getReferencia(),
+                $proyecto?->getCliente()?->getNombreCl(),
+                $proyecto?->getNombre() ?: 'Proyecto',
+                $hoy
+            );
+        }
+
+        usort($filas, static fn (array $a, array $b): int => $b['dias'] <=> $a['dias']);
+
+        $resumen = [
+            'numero' => count($filas), 'bruto' => 0.0, 'neto' => 0.0,
+            'comisiones' => 0.0, 'incidencias' => 0,
+            'tramos' => ['0-3' => 0, '4-7' => 0, '8-30' => 0, '+30' => 0],
+        ];
+        foreach ($filas as $fila) {
+            $resumen['bruto'] += $fila['bruto'];
+            $resumen['neto'] += $fila['neto'];
+            $resumen['comisiones'] += $fila['comision'];
+            $resumen['tramos'][$fila['tramo']]++;
+            if ($fila['dias'] > 30) $resumen['incidencias']++;
+        }
+
+        return $this->render('forecast/cobros_pendientes.html.twig', [
+            'cobros' => $filas,
+            'resumen' => $resumen,
+            'actualizadoEn' => new \DateTimeImmutable(),
         ]);
     }
 
@@ -423,10 +490,19 @@ class ForecastController extends AbstractController
         $candidatos = $proyectoCobroRepository->findCandidatosParaBanco($banco, 10);
         foreach ($candidatos as &$candidato) $candidato['origen'] = 'proyecto';
         unset($candidato);
-        $candidatos = array_merge($candidatos, $documentoCobroRepository->findCandidatosParaBanco($banco, 10));
+        $documentos = $documentoCobroRepository->findCandidatosParaBanco($banco, 10);
+        $candidatos = array_merge($candidatos, $documentos);
+        $documentoIds = array_fill_keys(array_column($documentos, 'id'), true);
         $forecasts = $forecastRepository->findCandidatosParaBanco($banco, 10);
+        // Una previsión TPV vinculada al cobro no es otro candidato: ambos
+        // representan la misma venta. Mostramos el Documento, que es la fuente real.
+        $forecasts = array_values(array_filter(
+            $forecasts,
+            static fn (array $forecast): bool => !isset($documentoIds[$forecast['documentoCobroId'] ?? null])
+        ));
         foreach ($forecasts as &$forecast) {
             $forecast['origen'] = 'forecast';
+            unset($forecast['documentoCobroId']);
         }
         unset($forecast);
         $candidatos = array_merge($candidatos, $forecasts);
@@ -501,7 +577,8 @@ class ForecastController extends AbstractController
     public function conciliarDocumentoCobro(
         \App\Entity\DocumentoCobro $cobro,
         Request $request,
-        BancoRepository $bancoRepository
+        BancoRepository $bancoRepository,
+        ForecastRepository $forecastRepository
     ): JsonResponse {
         $banco = $bancoRepository->find($request->request->getInt('banco'));
         if (!$banco) return $this->json(['success' => false, 'message' => 'No se ha encontrado el movimiento bancario.'], 404);
@@ -509,9 +586,48 @@ class ForecastController extends AbstractController
         if ((float) $banco->getImporteBn() <= 0) return $this->json(['success' => false, 'message' => 'El movimiento no es un ingreso.'], 400);
         if (strtolower((string) $cobro->getMetodo()) === 'efectivo' || $cobro->getBanco()) return $this->json(['success' => false, 'message' => 'Este cobro no está disponible para conciliar.'], 400);
         $cobro->setBanco($banco);
+        $forecast = $forecastRepository->findOneBy(['documentoCobro' => $cobro]);
+        if ($forecast !== null && $forecast->getEstadoFr() === 'P') {
+            $forecast->setEstadoFr('C');
+            $forecast->setBanco($banco);
+        }
         $banco->setConciliado(true);
         $this->em->flush();
         return $this->json(['success' => true, 'message' => 'Cobro de documento conciliado correctamente.']);
+    }
+
+    private function normalizarCobroPendiente(
+        string $origen,
+        ?int $id,
+        ?\DateTimeInterface $fecha,
+        ?string $metodo,
+        float $bruto,
+        float $neto,
+        float $comision,
+        ?string $referencia,
+        ?string $cliente,
+        string $concepto,
+        \DateTimeImmutable $hoy
+    ): array {
+        $fechaInmutable = $fecha ? \DateTimeImmutable::createFromInterface($fecha) : $hoy;
+        $dias = $fechaInmutable > $hoy ? 0 : $fechaInmutable->diff($hoy)->days;
+        $tramo = $dias <= 3 ? '0-3' : ($dias <= 7 ? '4-7' : ($dias <= 30 ? '8-30' : '+30'));
+
+        return [
+            'origen' => $origen,
+            'id' => $id,
+            'fecha' => $fecha,
+            'metodo' => mb_strtolower((string) $metodo),
+            'bruto' => $bruto,
+            'neto' => $neto,
+            'comision' => $comision,
+            'referencia' => $referencia,
+            'cliente' => $cliente ?: 'Sin cliente indicado',
+            'concepto' => $concepto,
+            'dias' => $dias,
+            'tramo' => $tramo,
+            'estado' => $dias > 30 ? 'incidencia' : ($dias > 7 ? 'revisar' : 'pendiente'),
+        ];
     }
 
     private function toFloat(mixed $value): float

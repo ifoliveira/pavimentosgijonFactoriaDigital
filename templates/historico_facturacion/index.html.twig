@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Histórico de facturación{% endblock %}
+{% block cabecera %}Histórico de facturación{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Histórico de facturación</li>{% endblock %}
+
+{% block body %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+                <div>
+                    <h4 class="mb-1">Histórico de facturación</h4>
+                    <p class="text-muted mb-0">Consulta de facturas, tickets y rectificativas anteriores a 2027. Los datos se leen de la base histórica.</p>
+                </div>
+                <span class="badge bg-secondary">Solo lectura</span>
+            </div>
+
+            <form method="get" class="row g-3 align-items-end mb-4">
+                <div class="col-md-2">
+                    <label class="form-label" for="fechaDesde">Desde</label>
+                    <input class="form-control" type="date" id="fechaDesde" name="fechaDesde" value="{{ filtros.fechaDesde|default('') }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="fechaHasta">Hasta</label>
+                    <input class="form-control" type="date" id="fechaHasta" name="fechaHasta" value="{{ filtros.fechaHasta|default('') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="cliente">Cliente</label>
+                    <input class="form-control" type="search" id="cliente" name="cliente" value="{{ filtros.cliente|default('') }}" placeholder="Nombre, DNI o dirección">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="numero">Número de documento</label>
+                    <input class="form-control" type="search" id="numero" name="numero" value="{{ filtros.numero|default('') }}" placeholder="F2026-0001 o ticket">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button class="btn btn-primary flex-grow-1" type="submit">Filtrar</button>
+                    <a class="btn btn-outline-secondary" href="{{ path('historico_facturacion_index') }}" aria-label="Limpiar filtros">×</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th>Número</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th class="text-end">Importe</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for documento in documentos %}
+                        {% set tipo = documento.tipoDocumento == 'factura' ? 'success' : (documento.rectificativa ? 'danger' : 'warning') %}
+                        <tr>
+                            <td><span class="badge bg-{{ tipo }}">{{ documento.rectificativa ? 'Rectificativa' : documento.tipoDocumento|capitalize }}</span></td>
+                            <td class="fw-semibold">{{ documento.numeroFormateado }}</td>
+                            <td>{{ documento.fechaEmision ? documento.fechaEmision|date('d/m/Y') : '—' }}</td>
+                            <td>{{ documento.clienteNombre|default('Sin cliente') }}</td>
+                            <td class="text-end">{{ documento.total|number_format(2, ',', '.') }} €</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" href="{{ path('historico_facturacion_show', {origen: documento.origen, id: documento.id}) }}">Ver detalle</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ path('historico_facturacion_pdf', {origen: documento.origen, id: documento.id}) }}" target="_blank" rel="noopener">PDF</a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No hay documentos históricos para los filtros seleccionados.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="small text-muted mt-3">{{ documentos|length }} documento(s). El histórico no participa en los indicadores de la base operativa.</div>
+        </div>
+    </div>
+{% endblock %}

@@ -102,6 +102,7 @@ final class ApiTpvRectificacionTest extends TpvDatabaseTestCase
             self::assertSame(-20.0, $forecast->getImporteFr());
             self::assertSame('P', $forecast->getEstadoFr());
             self::assertNull($forecast->getBanco());
+            self::assertSame($rect->getCobros()->first()->getId(), $forecast->getDocumentoCobro()?->getId());
             self::assertSame('2026-10-18', $forecast->getFechaFr()->format('Y-m-d'));
             self::assertStringContainsString($rect->getNumeroFormateado(), $forecast->getConceptoFr());
             self::assertStringContainsString($payload['referencia'], $forecast->getConceptoFr());

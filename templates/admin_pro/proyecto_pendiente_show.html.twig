@@ -1,0 +1,240 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ proyecto.nombre ?: 'Proyecto #' ~ proyecto.id }}{% endblock %}
+{% block cabecera %}Detalle del proyecto{% endblock %}
+{% block breadcrumb %}
+    <li class="breadcrumb-item"><a href="{{ path('admin_proyectos_pendientes') }}">Obras pendientes</a></li>
+    <li class="breadcrumb-item active">#{{ proyecto.id }}</li>
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+.page-titles{display:none}
+.pending-detail{--ink:#17213a;--muted:#69738a;max-width:1120px;margin:0 auto 2rem}
+.pending-hero{position:relative;overflow:hidden;padding:1.55rem 1.75rem;border-radius:20px;color:#fff;background:linear-gradient(125deg,#17213a 0%,#263a68 58%,#236c79 100%);box-shadow:0 16px 35px rgba(23,33,58,.16)}
+.pending-hero:after{content:'';position:absolute;width:180px;height:180px;right:-55px;bottom:-115px;border:28px solid rgba(255,255,255,.08);border-radius:50%}
+.pending-hero__content{position:relative;z-index:1}.pending-back{display:inline-flex;align-items:center;gap:.4rem;margin-bottom:.8rem;color:rgba(255,255,255,.78);font-size:.82rem}.pending-back:hover{color:#fff;text-decoration:none}
+.pending-title{margin:0;font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.03em}.pending-client{margin:.35rem 0 0;color:rgba(255,255,255,.72)}
+.pending-status{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}.pending-status span{padding:.38rem .7rem;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.1);font-size:.75rem;font-weight:700}
+.pending-panel{height:100%;border:1px solid rgba(23,33,58,.08);border-radius:18px;background:#fff;box-shadow:0 9px 28px rgba(23,33,58,.06)}.pending-panel__body{padding:1.35rem}.pending-panel__title{margin-bottom:1rem;color:var(--ink);font-size:1rem;font-weight:750}
+.pending-metric{height:100%;padding:1rem;border-radius:14px;background:#f5f7fa}.pending-metric small{display:block;color:var(--muted)}.pending-metric strong{display:block;margin-top:.2rem;color:var(--ink);font-size:1.2rem}
+.pending-action{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.85rem 1rem;border:1px solid #e5e9ef;border-radius:12px;background:#fff;color:var(--ink);font-weight:650;text-align:left;transition:.2s ease}.pending-action:hover{border-color:#236c79;background:#f1f8f8;color:#236c79;text-decoration:none}.pending-action:disabled{cursor:not-allowed;opacity:.48}
+.pending-table th{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}.pending-empty{padding:1.5rem;border:1px dashed #d8dee8;border-radius:13px;color:var(--muted);text-align:center}
+@media(max-width:575.98px){.pending-hero{padding:1.25rem;border-radius:16px}.pending-panel{border-radius:15px}}
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="pending-detail">
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }}">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    <header class="pending-hero mb-4">
+        <div class="pending-hero__content">
+            <a class="pending-back" href="{{ path('admin_proyectos_pendientes') }}"><i class="ti-arrow-left"></i> Volver a obras pendientes</a>
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h1 class="pending-title">{{ proyecto.nombre ?: 'Proyecto sin nombre' }}</h1>
+                    <p class="pending-client">{{ clienteNombre }} · Proyecto #{{ proyecto.id }}</p>
+                </div>
+                <div class="pending-status">
+                    <span>{{ proyecto.obraFinalizada ? 'Obra finalizada' : 'Obra en curso' }}</span>
+                    <span>{{ facturaFinal ? 'Factura final emitida' : 'Factura final pendiente' }}</span>
+                    <span>{{ pendiente > 0 ? 'Cobro pendiente' : 'Cobrado' }}</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+            <section class="pending-panel">
+                <div class="pending-panel__body">
+                    <h2 class="pending-panel__title">Resumen</h2>
+                    <div class="row g-2">
+                        <div class="col-md-4"><div class="pending-metric"><small>Total obra</small><strong>{{ total|format_currency('EUR', locale='es') }}</strong></div></div>
+                        <div class="col-md-4"><div class="pending-metric"><small>Cobrado</small><strong class="text-success">{{ cobrado|format_currency('EUR', locale='es') }}</strong></div></div>
+                        <div class="col-md-4"><div class="pending-metric"><small>Pendiente</small><strong class="{{ pendiente > 0 ? 'text-danger' : 'text-success' }}">{{ pendiente|format_currency('EUR', locale='es') }}</strong></div></div>
+                    </div>
+                    <div class="row g-3 mt-2 small">
+                        <div class="col-md-6"><span class="text-muted d-block">Dirección</span>{{ direccion ?: 'No indicada' }}</div>
+                        <div class="col-md-6"><span class="text-muted d-block">Teléfono</span>{% if clienteTelefono %}<a href="tel:{{ clienteTelefono|replace({' ': ''}) }}">{{ clienteTelefono }}</a>{% else %}No indicado{% endif %}</div>
+                        {% if proyecto.notas %}<div class="col-12"><span class="text-muted d-block">Notas</span>{{ proyecto.notas|nl2br }}</div>{% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="pending-panel">
+                <div class="pending-panel__body">
+                    <h2 class="pending-panel__title">Acciones</h2>
+                    <div class="d-grid gap-2">
+                        <button class="pending-action" type="button" data-bs-toggle="modal" data-bs-target="#modalImprimirDocumentos">
+                            <span><i class="ti-printer me-2"></i>Imprimir presupuesto o factura</span><i class="ti-angle-right"></i>
+                        </button>
+                        {% if puedeFinalizarObra %}
+                            <form method="post" action="{{ path('app_proyecto_crear_presupuesto_complementario', {id: proyecto.id}) }}"
+                                  onsubmit="return confirm('¿Crear un nuevo presupuesto complementario para este proyecto?');">
+                                <button class="pending-action" type="submit"><span><i class="ti-files me-2"></i>Presupuesto complementario</span><i class="ti-angle-right"></i></button>
+                            </form>
+                        {% endif %}
+                        <button type="button" class="pending-action btnNuevoCobro"
+                                data-url="{{ path('proyecto_cobro_nuevo', {id: proyecto.id}) }}"
+                                data-cliente="{{ clienteNombre|e('html_attr') }}"
+                                data-pendiente="{{ pendiente }}" {% if pendiente <= 0 %}disabled{% endif %}>
+                            <span><i class="ti-receipt me-2"></i>Registrar cobro</span><i class="ti-angle-right"></i>
+                        </button>
+                        {% if not proyecto.obraFinalizada and puedeFinalizarObra and facturaFinal %}
+                            <form method="post" action="{{ path('app_proyecto_finalizar', {id: proyecto.id}) }}" onsubmit="return confirm('¿Confirmas que has terminado esta obra?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('finalizar_proyecto_' ~ proyecto.id) }}">
+                                <input type="hidden" name="volver" value="pendiente_detalle">
+                                <button class="pending-action" type="submit"><span><i class="ti-check me-2"></i>Finalizar obra</span><i class="ti-angle-right"></i></button>
+                            </form>
+                        {% endif %}
+                        {% if puedeEmitirFacturaFinal %}
+                            <form method="post" action="{{ path('app_proyecto_factura_final', {id: proyecto.id}) }}" onsubmit="return confirm('¿Generar la factura final?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('factura_final_' ~ proyecto.id) }}">
+                                <input type="hidden" name="volver" value="pendiente_detalle">
+                                <button class="pending-action" type="submit"><span><i class="ti-file me-2"></i>Generar factura final</span><i class="ti-angle-right"></i></button>
+                            </form>
+                        {% elseif facturaFinal %}
+                            <a class="pending-action" href="{{ path('app_documento_show', {id: facturaFinal.id}) }}"><span><i class="ti-file me-2"></i>Ver factura final</span><i class="ti-angle-right"></i></a>
+                        {% endif %}
+                        <a class="pending-action" href="{{ path('app_proyecto_show', {id: proyecto.id}) }}"><span><i class="ti-settings me-2"></i>Gestión completa</span><i class="ti-angle-right"></i></a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <section class="pending-panel"><div class="pending-panel__body">
+                <h2 class="pending-panel__title">Documentos</h2>
+                {% if proyecto.documentos is empty %}
+                    <div class="pending-empty">No hay documentos asociados.</div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table pending-table align-middle mb-0">
+                            <thead><tr><th>Documento</th><th>Estado</th><th class="text-end">Importe</th><th></th></tr></thead>
+                            <tbody>
+                            {% for documento in proyecto.documentos %}
+                                <tr>
+                                    <td><strong>{{ documento.tipoDocumento|capitalize }}</strong><div class="small text-muted">#{{ documento.id }}</div></td>
+                                    <td>{{ documento.estadoComercial ?: '—' }}</td>
+                                    <td class="text-end">{{ documento.total|format_currency('EUR', locale='es') }}</td>
+                                    <td class="text-end">
+                                        <div class="d-flex justify-content-end gap-1">
+                                            {% if documento.tipoDocumento in ['presupuesto', 'factura'] %}
+                                                <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'clasico'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary"><i class="ti-printer me-1"></i>PDF</a>
+                                            {% endif %}
+                                            <a href="{{ path('app_documento_show', {id: documento.id}) }}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div></section>
+        </div>
+        <div class="col-lg-5">
+            <section class="pending-panel"><div class="pending-panel__body">
+                <h2 class="pending-panel__title">Cobros</h2>
+                {% if proyecto.cobros is empty %}
+                    <div class="pending-empty">Todavía no hay cobros registrados.</div>
+                {% else %}
+                    <div class="d-grid gap-2">
+                        {% for cobro in proyecto.cobros %}
+                            <div class="d-flex justify-content-between align-items-center border rounded-3 p-2">
+                                <div><strong>{{ cobro.importeBruto|format_currency('EUR', locale='es') }}</strong><div class="small text-muted">{{ cobro.fecha|date('d/m/Y') }} · {{ cobro.metodo|capitalize }}</div></div>
+                                <a href="{{ path('proyecto_cobro_justificante_pdf', {id: cobro.id}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="Imprimir justificante"><i class="ti-printer"></i></a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div></section>
+        </div>
+    </div>
+</main>
+
+{% set presupuestosImprimibles = proyecto.documentos|filter(documento => documento.tipoDocumento == 'presupuesto') %}
+{% set facturasImprimibles = proyecto.documentos|filter(documento => documento.tipoDocumento == 'factura') %}
+<div class="modal fade" id="modalImprimirDocumentos" tabindex="-1" aria-labelledby="modalImprimirDocumentosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header">
+            <div><h5 class="modal-title" id="modalImprimirDocumentosLabel">Imprimir documentos</h5><div class="small text-muted">Elige el documento y el formato de PDF.</div></div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+            <h6 class="mb-2"><i class="ti-clipboard me-2 text-primary"></i>Presupuestos</h6>
+            <div class="d-grid gap-2 mb-4">
+                {% for documento in presupuestosImprimibles %}
+                    {% set esInicial = presupuesto and documento.id == presupuesto.id %}
+                    <div class="border rounded-3 p-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div><strong>{{ esInicial ? 'Presupuesto inicial' : 'Presupuesto complementario' }}</strong><div class="small text-muted">#{{ documento.id }} · {{ documento.estadoComercial ?: 'Sin estado' }} · {{ documento.total|format_currency('EUR', locale='es') }}</div></div>
+                            <a href="{{ path('app_documento_show', {id: documento.id}) }}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'clasico'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary"><i class="ti-printer me-1"></i>Imprimible</a>
+                            <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'clasico', ocultar_importes: 1}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Sin desglose</a>
+                            <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'moderno'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Para email</a>
+                            <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'cliente'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Formato cliente</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="pending-empty">No hay presupuestos disponibles para imprimir.</div>
+                {% endfor %}
+            </div>
+
+            <h6 class="mb-2"><i class="ti-receipt me-2 text-primary"></i>Facturas</h6>
+            <div class="d-grid gap-2">
+                {% for documento in facturasImprimibles %}
+                    {% set numero = documento.numero ? documento.numeroFormateado : 'Borrador #' ~ documento.id %}
+                    <div class="border rounded-3 p-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div><strong>{{ numero }}</strong><div class="small text-muted">{{ documento.esFacturaAnticipo() ? 'Factura de anticipo' : 'Factura final' }} · {{ documento.total|format_currency('EUR', locale='es') }}</div></div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'clasico'}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary"><i class="ti-printer me-1"></i>Imprimir PDF</a>
+                                <a href="{{ path('app_documento_pdf', {id: documento.id, tpl: 'clasico', ocultar_importes: 1}) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">Sin desglose</a>
+                                <a href="{{ path('app_documento_show', {id: documento.id}) }}" class="btn btn-sm btn-outline-secondary">Ver</a>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="pending-empty">No hay facturas disponibles para imprimir.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="modalNuevoCobroProyecto" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="post" id="formNuevoCobroProyecto">
+            <input type="hidden" name="volver" value="pendiente_detalle">
+            <div class="modal-header"><div><h5 class="modal-title">Registrar cobro</h5><div class="text-muted small" id="nuevoCobroCliente"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body"><div class="row g-3">
+                <div class="col-6"><label class="form-label">Fecha</label><input type="date" name="fecha" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required></div>
+                <div class="col-6"><label class="form-label">Método</label><select name="metodo" class="form-select" required><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="bizum">Bizum</option><option value="financiacion">Financiación</option></select></div>
+                <div class="col-7"><label class="form-label">Importe bruto</label><div class="input-group"><input type="number" name="importeBruto" id="nuevoCobroImporte" class="form-control" step="0.01" min="0.01" required><span class="input-group-text">€</span></div><div class="form-text" id="nuevoCobroPendiente"></div></div>
+                <div class="col-5"><label class="form-label">% Recargo</label><input type="number" name="porcentajeRecargo" class="form-control" step="0.01" min="0" value="0"></div>
+                <input type="hidden" name="importeRecargo" value="0"><input type="hidden" name="importeNeto" value="0">
+                <div class="col-12"><label class="form-label">Referencia</label><input type="text" name="referencia" class="form-control"></div>
+                <div class="col-12"><label class="form-label">Notas</label><textarea name="notas" class="form-control" rows="2"></textarea></div>
+            </div></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar cobro</button></div>
+        </form>
+    </div></div>
+</div>
+{% endblock %}
+
+{% block jscustom %}
+    {{ parent() }}
+    <script src="{{ asset('assets/js/proyecto/proyecto-cobro.js') }}"></script>
+{% endblock %}

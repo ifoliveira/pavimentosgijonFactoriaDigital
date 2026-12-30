@@ -514,7 +514,7 @@ class FacturaProveedorController extends AbstractController
 
         $eliminacionService->eliminar($factura);
 
-        $this->addFlash('success', 'Factura y todos sus datos asociados eliminados. La bolsa de gastos se ha recalculado.');
+        $this->addFlash('success', 'Factura y todos sus datos asociados eliminados.');
 
         return $this->redirectToRoute('factura_proveedor_index');
     }
